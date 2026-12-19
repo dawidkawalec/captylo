@@ -231,7 +231,8 @@ final class AudioCapture: AudioCapturing, @unchecked Sendable {
     private func installTapLocked() {
         guard let engine, !tapInstalled else { return }
         let input = engine.inputNode
-        input.installTap(onBus: 0, bufferSize: Self.tapBufferSize, format: input.inputFormat(forBus: 0)) { [weak self] buffer, _ in
+        // nil: the tap follows the hardware format, which a Bluetooth headset changes on start.
+        input.installTap(onBus: 0, bufferSize: Self.tapBufferSize, format: nil) { [weak self] buffer, _ in
             self?.handleTap(buffer)
         }
         tapInstalled = true
@@ -313,7 +314,17 @@ final class AudioCapture: AudioCapturing, @unchecked Sendable {
 
     private func handleTap(_ buffer: AVAudioPCMBuffer) {
         hot.withLockUnchecked { state in
-            guard state.isActive, let pipeline = state.pipeline else { return }
+            guard state.isActive, var pipeline = state.pipeline else { return }
+            // A Bluetooth headset switches to its call profile only when the input starts, so the
+            // format read at configure time (48 kHz) can differ from what the tap delivers (16 or
+            // 24 kHz). The converter refuses a foreign format and the take would stay silent:
+            // follow the buffer's format instead.
+            if !pipeline.nativeFormat.isEqual(buffer.format) {
+                guard let rebuilt = AudioConversionPipeline(native: buffer.format, target: Self.targetFormat) else { return }
+                Log.audio.notice("Input format changed to \(buffer.format.sampleRate, format: .fixed(precision: 0)) Hz, \(buffer.format.channelCount) ch: converter rebuilt")
+                pipeline = rebuilt
+                state.pipeline = rebuilt
+            }
             guard let converted = pipeline.convert(buffer) else { return }
             let frames = Int(converted.frameLength)
             guard frames > 0, let channel = converted.floatChannelData?[0] else { return }

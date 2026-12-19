@@ -3053,6 +3053,16 @@
         }
       }
     },
+    "Mikrofon nie przekazał dźwięku. Spróbuj jeszcze raz albo wybierz inny mikrofon w Ustawieniach.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The microphone delivered no sound. Try again or pick another microphone in Settings."
+          }
+        }
+      }
+    },
     "Nie znaleziono mikrofonu. Pokrywa jest zamknięta, podłącz zewnętrzny mikrofon.": {
       "localizations": {
         "en": {
@@ -3703,6 +3713,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show more"
+          }
+        }
+      }
+    },
+    "Słuchawki Bluetooth zostają przy muzyce w pełnej jakości, a dyktujesz przez mikrofon Maca. Żeby mówić do słuchawek, wybierz je z listy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth headphones keep playing music in full quality while you dictate through the Mac's microphone. To speak into the headphones, pick them from the list."
           }
         }
       }

@@ -89,6 +89,11 @@ struct SettingsView: View {
                     .padding(.leading, GlassTokens.Size.rowIconColumn + 16)
                     .padding(.bottom, 6)
             }
+            if appState.audioDevices.isSkippingBluetoothDefault {
+                ToolStatusLine(text: String(localized: "Słuchawki Bluetooth zostają przy muzyce w pełnej jakości, a dyktujesz przez mikrofon Maca. Żeby mówić do słuchawek, wybierz je z listy."))
+                    .padding(.leading, GlassTokens.Size.rowIconColumn + 16)
+                    .padding(.bottom, 6)
+            }
             GlassRowSeparator()
                 .padding(.vertical, 6)
             GlassToggleRow("Dźwięki", systemImage: "speaker.wave.2", isOn: $settings.sounds)
