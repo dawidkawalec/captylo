@@ -15,6 +15,8 @@ final class DictationController: RecorderCoordinator {
     static let timerTick: Duration = .milliseconds(250)
     /// Re-warm the LLM connection when the recording outlived the prewarm debounce (gotcha 64).
     static let longRecording: TimeInterval = 30
+    /// A take held this long with not one sample from the microphone reports a dead input.
+    static let silentInputThreshold: TimeInterval = 1
 
     private(set) var phase: DictationPhase = .idle
     private(set) var partialText = ""
@@ -277,6 +279,10 @@ final class DictationController: RecorderCoordinator {
             guard duration >= Self.minimumDuration else {
                 Log.app.info("Dictation \(id.uuidString, privacy: .public) discarded: \(duration, format: .fixed(precision: 2)) s")
                 discard(take)
+                // A deliberate take that captured nothing is a dead input, not a short tap: say so.
+                if duration == 0, recordedFor >= Self.silentInputThreshold {
+                    env.toasts.showError(DictationError.noAudio)
+                }
                 return
             }
             if !env.widget.isVisible {
