@@ -38,7 +38,9 @@ final class TextOutput: TextDelivering {
     // MARK: - TextDelivering
 
     func deliver(_ text: String, _ settings: OutputSettings) async -> OutputResult {
-        let prepared = Self.prepare(text, trailingSpace: settings.trailingSpace) + settings.suffix
+        let prepared = settings.keepsEdges
+            ? text
+            : Self.prepare(text, trailingSpace: settings.trailingSpace) + settings.suffix
         let signpostState = Log.signposter.beginInterval("paste")
         defer { Log.signposter.endInterval("paste", signpostState) }
 

@@ -14,6 +14,7 @@ Captylo is a single macOS app target plus a unit-test target. Everything is buil
 | AI modes ("Tryby AI") | The prompt comes from the active `AIMode` (`AppSettings.aiModes` / `aiActiveModeID`, JSON in `ai.modes`), `ai.enabled` stays the master switch ("Bez AI"). Built-ins (`BuiltInAIModes`, fixed ids): Czyszczenie (the cleanup template, 3 s), Po angielsku (6 s), Uporządkuj myśli (8 s), E-mail (6 s), Lista zadań (6 s). Kind `.cleanup`: skip at 3 words or fewer, reject empty / `finish_reason length` / length ratio outside 0.4...2.5, cap `min(2048, est * 2 + 64)`. Kind `.rewrite`: any non-empty text, reject only empty or cut off, cap `min(4096, est * 3 + 256)`; gpt-oss `+ 512` for both. Deadline per mode, clamped to 1...20 s, so `HTTP.llmSession` times out above 20 s and the Swift race is the real limit. A custom `ai.prompt` from before modes becomes "Mój prompt" (active) until the list is first saved. Every AI dictation stores `enhancementMode` and, when there is no AI text, a short Polish `enhancementNote` (AI off: both nil). "Przetwórz przez AI" (`HistoryActions.reprocessWithAI`) and "Testuj tryb" (`ModeTester`) use `AppState.utilityEnhancer` (file session, 15 s) and never add a `UsageStat`. |
 | Audio capture | `AVAudioEngine` input tap, device chosen with `inputNode.auAudioUnit.setDeviceID(_:)` before start. One persistent `AVAudioConverter` to 16 kHz mono Float32. WAV written with `AVAudioFile` (Int16, 16 kHz, mono). Stop = remove tap, stop engine, close file, then read. No raw AUHAL, no ring buffer. |
 | Hotkeys | `CGEventTap` on its own thread, hybrid mode only (tap < 0.5 s latches, hold >= 0.5 s is push-to-talk), default Right Option, presets Fn and Right Command, custom combos via recorder. Esc twice cancels while the widget is visible. Accidental-start guard for Right Option + letter. |
+| Text shortcuts ("Skróty do zaznaczonego tekstu") | Select text in any app, press the shortcut, the AI's answer replaces the selection. `AppSettings.textShortcuts` (JSON in `textShortcuts.items`): the built-in "Oczyść tekst" on ⌘C ⌘C, off by default, plus the user's own (name, icon, keys, prompt), on once saved. Two shortcuts may have the same keys, but only one of them is on: turning one on or saving it turns the other off. ⌘C ⌘C (two plain ⌘C within 400 ms) is off by default because people double-copy out of habit and the text would go to the cloud; it works only in a field Accessibility reports as editable and stays silent elsewhere. See "Text shortcuts" below. |
 | Live transcript card | Lives in the expanded widget (mockups 03/04), which opens while the pointer rests on the widget. The compact state is exactly mockup 01 (orb, free-floating waveform, timer) and shows no text, so a take never grows a card over the app being dictated into. Both states are bottom-anchored near the screen edge. |
 | Output | Pasteboard + synthetic Cmd+V from a `.privateState` event source, stamped with `eventSourceUserData = 0x56544332` so our own tap ignores it. Clipboard restored after 2 s if `changeCount` is unchanged. Paste failure = text stays on the clipboard + toast. |
 | Identity | Product "Captylo", bundle id `com.captylo.app` (tests `com.captylo.app.tests`), `Captylo.app` with executable `Captylo`, Keychain service and `os.Logger` subsystem `com.captylo.app`, URL scheme `captylo`. Website https://captylo.com is the only public address. |
@@ -34,7 +35,8 @@ Captylo/
                   AppUpdater (Sparkle wrapper) + AppUpdaterConfiguration (feed, public key, build number, version line; pure)
   Dictation/      DictationTypes, DictationEnvironment (injected services + shell hooks), DictationController (state machine: idle → recording → transcribing → enhancing → idle)
   Audio/          AudioCapture, SampleBuffer, AudioDevices, SystemMute, Sounds, LevelMeter, AudioDecoder
-  Hotkeys/        Hotkey, HotkeyTap, HotkeyRelay (tap -> controller late binding), HotkeyController, AccessibilityWatcher, HotkeyRecorderView
+  Hotkeys/        Hotkey, HotkeyTap (also ⌘C ⌘C), HotkeyRelay (tap -> controller late binding), HotkeyController, GlobalShortcut (Carbon), AccessibilityWatcher, HotkeyRecorderView, ShortcutKeycap
+  TextShortcuts/  AI on the selected text (see "Text shortcuts" below): TextShortcut, TextShortcutTrigger, BuiltInTextShortcuts, TextShortcutRunner, TextShortcutResult, TextShortcutTriggers, SelectionAccess + LiveSelectionAccess
   Transcription/  WhisperEngine (+ WhisperOutputFilter), LocalModelStore, LivePreview, TranscriptionRouter, ElevenLabsSTT, FileTranscriptionQueue, ModelBenchmark + WordErrorRate (--benchmark)
   Enhancement/    OpenRouterClient, OpenRouterModels, Enhancer, CleanupPrompt, EnhancementTypes (outcome, job, skip / failure notes), AIMode, AIModeKind, BuiltInAIModes, ModeTester
   Networking/     HTTP (sessions, multipart, prewarm), KeyStore (login Keychain, service com.captylo.app)
@@ -59,7 +61,8 @@ Captylo/
                   Recorder/ (RecorderPanel, RecorderView, RecorderCompactView, RecorderExpandedView, RecorderControls, RecorderRow, RecorderMenuValue, RecorderGlass, RecorderBackdropHalo, RecorderMetrics, OrbButton, WaveformView, ToastCenter),
                   Main/ (MainSection, MainView, MainSidebar, SupportCard, MainBanners, MainGlassPage, DashboardView, TrendChart, HistoryView, AudioPlayerView, TranscribeFileView, DictionaryView, ModelsView, SettingsView, UpdatesRow, SpeechDetectorStatusLine,
                          SettingsLevel ("Podstawowe | Zaawansowane" tabs of Modele and Ustawienia),
-                         Tools/ (ToolPage and small helpers shared by Transkrypcja pliku, Słownik, Modele, Ustawienia),
+                         Tools/ (ToolPage, ToolEditorSheet and small helpers shared by Transkrypcja pliku, Słownik, Modele, Ustawienia),
+                         TextShortcuts/ ("Skróty do zaznaczonego tekstu" on Ustawienia: TextShortcutsPanel, TextShortcutRow, TextShortcutEditorSheet, TextShortcutKeysField),
                          Modes/ ("Tryby AI" on Modele: AIModesPanel, AIModeRow, AIModeEditorSheet, AIModeTestPanel, AIModeSymbolGrid, AIModeDeadlineStepper and helpers)),
                   Account/ ("Konto Captylo": AccountSettingsPanel, AccountSignInForm, AccountPlanCard; ProStatusCard on Modele),
                   Meetings/ (MeetingsView, MeetingListView, MeetingDetailView, MeetingLiveBar, MeetingTranscriptView, MeetingNotesEditor, MeetingAINotesView, MeetingConsentCard, MeetingsEmptyState, MeetingsSettingsPanel,
@@ -79,6 +82,18 @@ Ownership rule: a module talks to another only through the protocols in `Dictati
 4. `cancel()` (Esc twice, or accidental-start guard) aborts capture, deletes the WAV, hides the widget, saves nothing.
 
 Timing budget on Apple Silicon: key-up to paste <= 400 ms local; with AI cleanup p50 ~1 s, never more than deadline + 0.3 s.
+
+## Text shortcuts
+
+"Skróty do zaznaczonego tekstu" (`Captylo/TextShortcuts/`, panel in Ustawienia > Podstawowe). Not "Popraw" (⌃⌥⌘P): there the user types the fix and Captylo learns the word, here the AI rewrites the selection and nothing is learned.
+
+1. **Trigger.** `TextShortcutTriggers` keeps the shortcuts that are on: a combo is a Carbon `GlobalShortcut` (`unavailable` lists the ones macOS refused), ⌘C ⌘C comes from `HotkeyTap`, which lets both presses through to the app and ignores key repeat, another key in between and our own events. Combos are registered again when the keyboard layout changes.
+2. **Selection.** `LiveSelectionAccess` reads the focused field through Accessibility off the main actor, up to 4 times 250 ms apart (Electron and Chromium build their tree on demand). Refused: password fields, a clipboard marked `org.nspasteboard.ConcealedType`, password managers, terminals and "Wykluczone aplikacje" (`EditWatcher.isExcluded`), an empty selection (code editors copy the whole line then) and more than 5000 characters. A combo also works where nothing can be edited (a web page, a PDF): it reads the text with ⌘C and the answer goes to the clipboard.
+3. **AI.** `AppState.utilityEnhancer`, a `.rewrite` job with a 15 s deadline, on the same route as the AI modes (Captylo AI in Pro, else the own key), whether or not AI for dictation is on. What is sent: the selected text, the prompt and the dictionary; never the app's name, the learned hints or the style.
+4. **Check.** `TextShortcutResult` drops an answer that reads like another text, only for "Oczyść tekst" with its original prompt: a shortcut of one's own is allowed to change everything.
+5. **Paste.** Only when the same app, field, range and text are still selected; otherwise the answer goes to the clipboard and a toast says so. `EditWatcher` is flushed first, so the learning never takes the AI's changes for the user's. The paste keeps the spaces and line breaks at the edges of the selection (`OutputSettings.keepsEdges`), the clipboard is restored, ⌘Z in the app undoes it. Plain text only: bold and links inside the selection are lost.
+
+Nothing is stored: no history, no statistics, and the log gets lengths only. The built-in saves only what the user changed, so a better prompt in a later version reaches everyone who kept the original.
 
 ## Spotkania (notetaker)
 

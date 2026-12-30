@@ -57,6 +57,10 @@ final class AppState {
     @ObservationIgnored let learning: SelfLearning
     /// "Popraw" on selected text (⌃⌥⌘P and the Services menu).
     @ObservationIgnored let manualCorrection: ManualCorrection
+    /// "Skróty do zaznaczonego tekstu": the user's prompts on selected text in any app.
+    @ObservationIgnored let textShortcutRunner: TextShortcutRunner
+    /// Their keys (combos and ⌘C ⌘C). Itself `@Observable` (combos another app holds).
+    @ObservationIgnored let textShortcutTriggers: TextShortcutTriggers
     @ObservationIgnored let modelContainer: ModelContainer
     @ObservationIgnored let database: Database
     /// Full-text meeting search (FTS5), kept in step by `database`. Checked against the store and
@@ -516,6 +520,11 @@ final class AppState {
         noteActions = actions
 
         // Dictation
+        let editWatcher = EditWatcher(
+            learning: learning,
+            isEnabled: { settings.learningEnabled },
+            userExcluded: { settings.learningExcludedApps }
+        )
         dictationController = DictationController(env: DictationEnvironment(
             settings: settings,
             devices: audioDevices,
@@ -527,11 +536,7 @@ final class AppState {
             enhancer: enhancer,
             dictionary: dictionary,
             learning: learning,
-            pasteWatcher: EditWatcher(
-                learning: learning,
-                isEnabled: { settings.learningEnabled },
-                userExcluded: { settings.learningExcludedApps }
-            ),
+            pasteWatcher: editWatcher,
             output: textOutput,
             widget: widget,
             toasts: toasts,
@@ -562,9 +567,36 @@ final class AppState {
         ))
         hotkeyController = HotkeyController(tap: tap, coordinator: dictationController, toasts: toasts)
         relay.controller = hotkeyController
-        // "Popraw" waits while a take runs, and a take that starts closes its panel.
+        // Text shortcuts: an AI call like "Testuj tryb", whatever `aiEnabled` says about dictation.
         let dictation = dictationController
-        correction.isDictating = { [weak dictation] in (dictation?.phase ?? .idle) != .idle }
+        let shortcutRunner = TextShortcutRunner(services: .init(
+            selection: LiveSelectionAccess(output: textOutput),
+            enhancer: utilityEnhancer,
+            output: textOutput,
+            toasts: toasts,
+            vocabulary: { dictionaryStore.data.vocabulary },
+            isTrusted: { AXIsProcessTrusted() },
+            isExcluded: { editWatcher.isExcluded($0) },
+            isBusy: { dictation.phase != .idle || correction.isActive },
+            willPaste: { editWatcher.flush() },
+            proOffer: { access.offer },
+            openAccount: { presenter.openAccount() }
+        ))
+        textShortcutRunner = shortcutRunner
+        let shortcutTriggers = TextShortcutTriggers(
+            watchDoubleCopy: { isOn in tap.setDoubleCopy(keyCode: isOn ? KeyboardLayout.keyCodeForC() : nil) },
+            run: { id in
+                if let shortcut = settings.textShortcut(id: id) {
+                    shortcutRunner.run(shortcut)
+                }
+            }
+        )
+        textShortcutTriggers = shortcutTriggers
+        relay.onDoubleCopy = { [weak shortcutTriggers] in shortcutTriggers?.doubleCopyPressed() }
+        // "Popraw" waits while a take or a text shortcut runs, and a take that starts closes its panel.
+        correction.isDictating = { [weak dictation, weak shortcutRunner] in
+            (dictation?.phase ?? .idle) != .idle || shortcutRunner?.isRunning == true
+        }
         relay.willHandle = { [weak correction] in correction?.cancel() }
         // Expanded widget: microphone and language menus, output switches, "Pauza".
         recorderModel.controls = RecorderAppControls(
@@ -720,6 +752,8 @@ final class AppState {
         applyMeetingShortcut()
         applyCorrectionShortcut()
         applyNoteShortcut()
+        applyTextShortcuts()
+        KeyboardLayout.onChange = { [weak self] in self?.applyTextShortcuts() }
         // Services menu "Popraw w Captylo" (`NSServices` in Info.plist).
         let service = CorrectionServiceProvider(correction: manualCorrection)
         correctionService = service
@@ -760,6 +794,7 @@ final class AppState {
         meetingShortcut?.unregister()
         correctionShortcut?.unregister()
         noteShortcut?.unregister()
+        textShortcutTriggers.apply([])
         accessibility.stop()
         if let wakeObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver)
@@ -844,6 +879,12 @@ final class AppState {
         }
     }
 
+    /// Takes and frees the keys of the text shortcuts to match the settings.
+    private func applyTextShortcuts() {
+        guard servicesStarted else { return }
+        textShortcutTriggers.apply(settings.textShortcuts)
+    }
+
     /// Finder "Otwórz za pomocą" (gotcha 63). A cold start stashes the URLs until
     /// `startServices()` has created the data directories; later opens go straight to the queue.
     func openFiles(_ urls: [URL]) {
@@ -906,6 +947,7 @@ final class AppState {
             _ = settings.meetingsShortcut
             _ = settings.learningFixShortcut
             _ = settings.notesShortcut
+            _ = settings.textShortcuts
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -934,6 +976,7 @@ final class AppState {
         applyMeetingShortcut()
         applyCorrectionShortcut()
         applyNoteShortcut()
+        applyTextShortcuts()
     }
 
     private func showStoreFallbackAlert() {

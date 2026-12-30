@@ -4,7 +4,7 @@ import SwiftUI
 /// "Ustawienia": grouped Dusk Glass panels of rows and blue switches (mockup 03) in two tabs
 /// (`SettingsLevel`). "Podstawowe": the Captylo account first (`AccountSettingsPanel`, the target
 /// of `openAccount()`, which switches back to this tab), the shortcut recorder as a glass keycap,
-/// the window background, microphone and recording toggles, meetings (`MeetingsSettingsPanel`),
+/// the shortcuts on selected text (`TextShortcutsPanel`), the window background, microphone and recording toggles, meetings (`MeetingsSettingsPanel`),
 /// history and learning (privacy stays one click away), login item, updates (`UpdatesRow`).
 /// "Zaawansowane": the tone sliders, system mute, the rest of meetings, pasting, learning
 /// details, onboarding reset. The version footer closes both.
@@ -67,6 +67,14 @@ struct SettingsView: View {
             .padding(.horizontal, GlassTokens.Padding.rowHorizontal)
             .padding(.bottom, 4)
         }
+
+        TextShortcutsPanel(
+            settings: settings,
+            triggers: appState.textShortcutTriggers,
+            tap: appState.hotkeyTap,
+            tester: appState.modeTester,
+            opensEditor: appState.isDesignPreview && DesignPreviewData.opensTextShortcutEditor()
+        )
 
         GlassPanel(spacing: 4) {
             sectionHeader("Wygląd", systemImage: "paintpalette")

@@ -129,6 +129,17 @@ struct OutputTests {
         #expect(pasteboard.data(forType: TextOutput.transientType) == nil)
     }
 
+    @Test func aTextShortcutPastesItsTextExactly() async throws {
+        let pasteboard = makePasteboard()
+        defer { pasteboard.releaseGlobally() }
+        let output = TextOutput(pasteboard: pasteboard) { true }
+        var settings = OutputSettings(restoreClipboard: false, trailingSpace: true)
+        settings.suffix = "!"
+        settings.keepsEdges = true
+        #expect(await output.deliver(" raz\n\n", settings) == .pasted)
+        #expect(pasteboard.string(forType: .string) == " raz\n\n")
+    }
+
     @Test func flushPendingRestoreRestoresImmediatelyAndOnlyOnce() async throws {
         let pasteboard = makePasteboard()
         defer { pasteboard.releaseGlobally() }

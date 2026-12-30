@@ -7757,6 +7757,246 @@
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "See an example" } }
       }
+    },
+    "Skróty do zaznaczonego tekstu": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Shortcuts for selected text" } }
+      }
+    },
+    "Zaznacz tekst w dowolnej aplikacji i naciśnij klawisze, a AI poprawi go albo przerobi i podmieni w tym samym miejscu. Zaznaczony tekst trafia wtedy do AI w chmurze, a pogrubienia, linki i inne formatowanie znikają. ⌘Z cofa zmianę.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Select text in any app and press the keys: AI fixes or rewrites it and puts the result in the same place. The selected text then goes to AI in the cloud, and bold, links and other formatting are lost. ⌘Z undoes the change." } }
+      }
+    },
+    "Oczyść tekst": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Clean up text" } }
+      }
+    },
+    "Poprawia literówki, polskie znaki i interpunkcję. Słowa zostają Twoje.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Fixes typos, accents and punctuation. The words stay yours." } }
+      }
+    },
+    "Te klawisze zajmuje inna aplikacja. Wybierz inne.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Another app uses these keys. Choose different ones." } }
+      }
+    },
+    "Bez klawiszy": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No keys" } }
+      }
+    },
+    "Opcje skrótu %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Options for the %@ shortcut" } }
+      }
+    },
+    "Usunąć skrót „%@”?": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Delete the “%@” shortcut?" } }
+      }
+    },
+    "Dodaj skrót": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Add shortcut" } }
+      }
+    },
+    "Nowy skrót": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "New shortcut" } }
+      }
+    },
+    "Edytuj skrót": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Edit shortcut" } }
+      }
+    },
+    "Nazwa skrótu": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Shortcut name" } }
+      }
+    },
+    "Podaj nazwę skrótu.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Enter a name for the shortcut." } }
+      }
+    },
+    "Klawisze": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Keys" } }
+      }
+    },
+    "Wybierz klawisze.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Choose the keys." } }
+      }
+    },
+    "Brak": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "None" } }
+      }
+    },
+    "Te klawisze ma teraz „%@”. Po zapisaniu tamten skrót się wyłączy.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "“%@” has these keys now. Saving this shortcut turns that one off." } }
+      }
+    },
+    "Napisz, co AI ma zrobić z zaznaczonym tekstem, może być po polsku. Znacznik %@ zamienia się w listę słów ze Słownika. Zakończ poleceniem, by model zwrócił tylko wynik.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Write what AI should do with the selected text, in any language. The %@ marker becomes the list of words from the Dictionary. End with an instruction to return only the result." } }
+      }
+    },
+    "Użyj %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Use %@" } }
+      }
+    },
+    "Dwa szybkie ⌘C": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "⌘C twice, quickly" } }
+      }
+    },
+    "Dwa szybkie ⌘C. Działa tylko tam, gdzie możesz pisać, więc zwykłe kopiowanie ze stron i dokumentów nic nie uruchomi.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "⌘C twice, quickly. Works only where you can type, so ordinary copying from pages and documents never starts it." } }
+      }
+    },
+    "Działa w każdej aplikacji. Gdy zaznaczonego tekstu nie da się podmienić, wynik trafia do schowka.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Works in any app. When the selected text cannot be replaced, the result goes to the clipboard." } }
+      }
+    },
+    "Kliknij Zmień i naciśnij klawisze, np. ⌃⌥⌘E, albo wybierz ⌘C ⌘C.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Click Change and press the keys, e.g. ⌃⌥⌘E, or choose ⌘C ⌘C." } }
+      }
+    },
+    "Dodaj do modyfikatorów zwykły klawisz, np. ⌃⌥⌘E.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Add an ordinary key to the modifiers, e.g. ⌃⌥⌘E." } }
+      }
+    },
+    "Fn nie działa w tych skrótach. Użyj ⌃, ⌥, ⇧ lub ⌘.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Fn does not work in these shortcuts. Use ⌃, ⌥, ⇧ or ⌘." } }
+      }
+    },
+    "Dodaj ⌘ lub ⌃. Sam ⌥ z literą wpisuje polskie znaki.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Add ⌘ or ⌃. ⌥ alone with a letter types special characters." } }
+      }
+    },
+    "Tym skrótem włączasz dyktowanie.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This shortcut starts dictation." } }
+      }
+    },
+    "Captylo już używa tego skrótu do czegoś innego.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Captylo already uses this shortcut for something else." } }
+      }
+    },
+    "Testuj skrót": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Test shortcut" } }
+      }
+    },
+    "Sprawdź skrót na przykładowym tekście, także przed zapisaniem zmian. Test używa modelu AI wybranego w Modelach.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Try the shortcut on a sample text, also before saving changes. The test uses the AI model chosen in Models." } }
+      }
+    },
+    "Wpisz lub wklej przykładowy tekst": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Type or paste a sample text" } }
+      }
+    },
+    "Przykładowy tekst": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Sample text" } }
+      }
+    },
+    "Przywróć przykładowy tekst": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Restore the sample text" } }
+      }
+    },
+    "hej, zrobie to pozniej bo teraz nie mam kiedy. daj znac czy piatek ci pasuje i czy mam cos przygotowac przed spotkaniem": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "hey, ill do it latter becuase im busy now. let me know if friday works for you and if i shoud prepare anyting before the meeting" } }
+      }
+    },
+    "Gotowe. ⌘Z cofa zmianę.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Done. ⌘Z undoes the change." } }
+      }
+    },
+    "Gotowe. Tekst jest w schowku, wklej go przez ⌘V.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Done. The text is on the clipboard, paste it with ⌘V." } }
+      }
+    },
+    "Zaznaczenie się zmieniło. Gotowy tekst jest w schowku, wklej go przez ⌘V.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The selection changed. The finished text is on the clipboard, paste it with ⌘V." } }
+      }
+    },
+    "Nie udało się podmienić tekstu. Gotowy tekst jest w schowku.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Could not replace the text. The finished text is on the clipboard." } }
+      }
+    },
+    "Bez zmian, tekst jest w porządku.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No changes, the text is fine." } }
+      }
+    },
+    "AI odpowiedziała innym tekstem. Zaznaczony tekst został bez zmian.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "AI answered with a different text. The selected text was left unchanged." } }
+      }
+    },
+    "%@ Zaznaczony tekst został bez zmian.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%@ The selected text was left unchanged." } }
+      }
+    },
+    "Skróty do zaznaczonego tekstu potrzebują uprawnienia Dostępność.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Shortcuts for selected text need the Accessibility permission." } }
+      }
+    },
+    "Skróty do tekstu działają na AI: w Captylo Pro albo z własnym kluczem.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Text shortcuts run on AI: with Captylo Pro or your own key." } }
+      }
+    },
+    "Skończ dyktowanie i spróbuj ponownie.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Finish dictating and try again." } }
+      }
+    },
+    "Ta aplikacja jest wykluczona, Captylo nie czyta z niej tekstu.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This app is excluded, Captylo does not read text from it." } }
+      }
+    },
+    "Captylo nie czyta pól z hasłem.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Captylo does not read password fields." } }
+      }
+    },
+    "Najpierw zaznacz tekst.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Select some text first." } }
+      }
+    },
+    "Zaznacz krótszy fragment, najwyżej %@ znaków.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Select a shorter piece, at most %@ characters." } }
+      }
     }
   },
   "version": "1.0"

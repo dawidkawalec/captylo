@@ -56,6 +56,8 @@
 #   CAPTYLO_PREVIEW_AUDIO_CHECK=<r>  passed through, main-ustawienia: the "Dostęp do dźwięku
 #                             systemu" row shows a check result: `works`, `noaccess`, `nothing`
 #                             or `failed`
+#   CAPTYLO_PREVIEW_SHORTCUT=1  passed through, main-ustawienia: the editor of a text shortcut
+#                             ("Edytuj skrót") opens on an invented one
 #   CAPTYLO_PREVIEW_SIZE=<w>x<h>  passed through: main window size (tall captures of long pages)
 #   CAPTYLO_PREVIEW_SCROLL=<f>    passed through: a long page opens scrolled to `f` (0 top,
 #                             1 bottom), e.g. 0.45 shows "Spotkania" in main-ustawienia

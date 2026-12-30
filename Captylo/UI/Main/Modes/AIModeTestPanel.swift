@@ -2,11 +2,44 @@ import SwiftUI
 
 /// "Testuj tryb" in the mode editor: a sample dictation (prefilled with a messy Polish sentence),
 /// one call of the mode as it is being edited (`ModeTester`) and the model output with its time.
-/// Without an OpenRouter key it says where to add one.
+/// Without an OpenRouter key it says where to add one. The text shortcut editor uses it too, with
+/// its own words and a typed sample (`Texts.shortcut`).
 @MainActor
 struct AIModeTestPanel: View {
     let mode: AIMode
     let tester: ModeTester
+    let texts: Texts
+
+    struct Texts {
+        var title: LocalizedStringKey
+        var caption: LocalizedStringKey
+        var placeholder: LocalizedStringKey
+        var sampleLabel: LocalizedStringKey
+        var restoreHelp: LocalizedStringKey
+        var sample: String
+
+        static var mode: Texts {
+            Texts(
+                title: "Testuj tryb",
+                caption: "Sprawdź tryb na przykładowym dyktacie, także przed zapisaniem zmian. Test używa modelu AI wybranego w Modelach.",
+                placeholder: "Wpisz lub wklej przykładowy dyktat",
+                sampleLabel: "Przykładowy dyktat",
+                restoreHelp: "Przywróć przykładowy dyktat",
+                sample: String(localized: "no to yyy jutro spotkanie o dziesiątej, trzeba przygotować ofertę dla klienta i zadzwonić do Marka, a i jeszcze faktura")
+            )
+        }
+
+        static var shortcut: Texts {
+            Texts(
+                title: "Testuj skrót",
+                caption: "Sprawdź skrót na przykładowym tekście, także przed zapisaniem zmian. Test używa modelu AI wybranego w Modelach.",
+                placeholder: "Wpisz lub wklej przykładowy tekst",
+                sampleLabel: "Przykładowy tekst",
+                restoreHelp: "Przywróć przykładowy tekst",
+                sample: String(localized: "hej, zrobie to pozniej bo teraz nie mam kiedy. daj znac czy piatek ci pasuje i czy mam cos przygotowac przed spotkaniem")
+            )
+        }
+    }
 
     enum Phase: Equatable {
         case idle
@@ -15,12 +48,15 @@ struct AIModeTestPanel: View {
         case failed(String)
     }
 
-    @State private var sample = AIModeTestPanel.defaultSample
+    @State private var sample: String
     @State private var phase: Phase = .idle
     @State private var task: Task<Void, Never>?
 
-    static var defaultSample: String {
-        String(localized: "no to yyy jutro spotkanie o dziesiątej, trzeba przygotować ofertę dla klienta i zadzwonić do Marka, a i jeszcze faktura")
+    init(mode: AIMode, tester: ModeTester, texts: Texts = .mode) {
+        self.mode = mode
+        self.tester = tester
+        self.texts = texts
+        _sample = State(initialValue: texts.sample)
     }
 
     private var sampleIsEmpty: Bool {
@@ -29,20 +65,20 @@ struct AIModeTestPanel: View {
 
     var body: some View {
         GlassPanel {
-            GlassSectionHeader("Testuj tryb", systemImage: "play.circle") {
-                if sample != Self.defaultSample {
+            GlassSectionHeader(texts.title, systemImage: "play.circle") {
+                if sample != texts.sample {
                     Button {
-                        sample = Self.defaultSample
+                        sample = texts.sample
                     } label: {
                         Label("Przykład", systemImage: "arrow.uturn.backward")
                     }
                     .buttonStyle(.glass(.neutral, size: .small, shape: .capsule))
-                    .help(Text("Przywróć przykładowy dyktat"))
+                    .help(Text(texts.restoreHelp))
                 }
             }
-            ToolCaption("Sprawdź tryb na przykładowym dyktacie, także przed zapisaniem zmian. Test używa modelu AI wybranego w Modelach.")
+            ToolCaption(texts.caption)
 
-            TextField("Wpisz lub wklej przykładowy dyktat", text: $sample, axis: .vertical)
+            TextField(texts.placeholder, text: $sample, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(GlassFont.body)
                 .foregroundStyle(GlassColor.textPrimary)
@@ -50,7 +86,7 @@ struct AIModeTestPanel: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
                 .glassSurface(.track, cornerRadius: GlassTokens.Radius.control, shadow: false)
-                .accessibilityLabel(Text("Przykładowy dyktat"))
+                .accessibilityLabel(Text(texts.sampleLabel))
 
             HStack(spacing: 12) {
                 Button {
@@ -73,7 +109,8 @@ struct AIModeTestPanel: View {
         }
         .onDisappear {
             task?.cancel()
-        }    }
+        }
+    }
 
     @ViewBuilder
     private var result: some View {

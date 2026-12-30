@@ -9,4 +9,7 @@ enum HotkeyEvent: Sendable, Equatable {
     case interrupted
     /// Esc pressed while the widget is visible (the key is swallowed by the tap).
     case escape
+    /// ⌘C twice in a row (`TextShortcutTrigger.doubleCopy`); both presses reached the app.
+    /// Taken by `HotkeyRelay`, never by the dictation controller.
+    case doubleCopy
 }

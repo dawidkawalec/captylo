@@ -18,10 +18,16 @@ final class HotkeyTap: @unchecked Sendable {
     /// Any non-modifier keyDown this long after `.down` reports `.interrupted` (gotcha 42).
     static let interruptWindow: TimeInterval = 1.0
 
+    /// The second ⌘C this long after the first reports `.doubleCopy`.
+    static let doubleCopyWindow: TimeInterval = 0.4
+
     /// Result of the hot-path state machine for one event.
     struct Decision: Sendable, Equatable {
         var event: HotkeyEvent?
         var suppress: Bool
+        /// The second ⌘C of a pair. Next to `event`, because with Right ⌘ as the dictation hotkey
+        /// the same key is also an interruption.
+        var doubleCopy = false
 
         static let passThrough = Decision(event: nil, suppress: false)
     }
@@ -37,6 +43,9 @@ final class HotkeyTap: @unchecked Sendable {
         /// Combo key whose press we released without seeing its keyUp (tap re-enable, hotkey
         /// change, uninstall); only that one orphan keyUp is swallowed, never ordinary typing.
         var swallowKeyUpOf: UInt16?
+        /// Key that types "c" in the current layout while a text shortcut runs on ⌘C ⌘C, else nil.
+        var copyKeyCode: UInt16?
+        var firstCopyAt: TimeInterval?
     }
 
     /// Tap machinery, touched only by `install` / `uninstall` and the tap thread.
@@ -92,6 +101,14 @@ final class HotkeyTap: @unchecked Sendable {
         state.withLock { state in
             state.escapeArmed = armed
             if !armed { state.escapeDown = false }
+        }
+    }
+
+    /// Watch for ⌘C ⌘C on this key (the layout's "c"); nil = off, no key press is looked at.
+    func setDoubleCopy(keyCode: UInt16?) {
+        state.withLock { state in
+            state.copyKeyCode = keyCode
+            state.firstCopyAt = nil
         }
     }
 
@@ -217,11 +234,53 @@ final class HotkeyTap: @unchecked Sendable {
         if let event = decision.event {
             emit(event)
         }
+        if decision.doubleCopy {
+            emit(.doubleCopy)
+        }
         return decision.suppress
     }
 
     /// Pure state machine, lock held by the caller. Integer compares only (gotcha 36).
     static func decide(
+        _ state: inout State,
+        type: CGEventType,
+        keyCode: UInt16,
+        flags: NSEvent.ModifierFlags,
+        isAutorepeat: Bool,
+        now: TimeInterval
+    ) -> Decision {
+        let isSecondCopy = trackCopy(&state, type: type, keyCode: keyCode, flags: flags, isAutorepeat: isAutorepeat, now: now)
+        var decision = decideHotkey(&state, type: type, keyCode: keyCode, flags: flags, isAutorepeat: isAutorepeat, now: now)
+        // A swallowed key never copied anything.
+        decision.doubleCopy = isSecondCopy && !decision.suppress
+        return decision
+    }
+
+    /// True for the second plain ⌘C within `doubleCopyWindow`. Any other key in between, or a held
+    /// ⌘C, starts over; letting ⌘ go between the two does not.
+    private static func trackCopy(
+        _ state: inout State,
+        type: CGEventType,
+        keyCode: UInt16,
+        flags: NSEvent.ModifierFlags,
+        isAutorepeat: Bool,
+        now: TimeInterval
+    ) -> Bool {
+        guard let copyKeyCode = state.copyKeyCode, type == .keyDown else { return false }
+        guard keyCode == copyKeyCode, !isAutorepeat, Hotkey.normalize(flags) == [.command] else {
+            state.firstCopyAt = nil
+            return false
+        }
+        if let first = state.firstCopyAt, now - first <= doubleCopyWindow {
+            state.firstCopyAt = nil
+            return true
+        }
+        state.firstCopyAt = now
+        return false
+    }
+
+    /// The dictation hotkey and Esc.
+    private static func decideHotkey(
         _ state: inout State,
         type: CGEventType,
         keyCode: UInt16,

@@ -9,6 +9,9 @@ struct OutputSettings: Sendable, Equatable {
     var trailingSpace: Bool
     /// Pasted after the trimmed text ("Popraw" keeps the newline a selected line ended with).
     var suffix = ""
+    /// Paste the text exactly as given, the spaces and newlines around it included (text
+    /// shortcuts); `trailingSpace` and `suffix` then do nothing.
+    var keepsEdges = false
 
     init(restoreClipboard: Bool = true, restoreDelay: Duration = .seconds(2), trailingSpace: Bool = true) {
         self.restoreClipboard = restoreClipboard

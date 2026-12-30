@@ -1,7 +1,8 @@
 import AppKit
 import Observation
 
-/// Owns the local event monitor and the capture session for `HotkeyRecorderView`.
+/// Owns the local event monitor and the capture session for `HotkeyRecorderView` and
+/// `TextShortcutKeysField`.
 @MainActor
 @Observable
 final class HotkeyCaptureModel {
@@ -44,6 +45,11 @@ final class HotkeyCaptureModel {
             }
             return consumed ? nil : event
         }
+        // Combos Captylo itself holds never reach the monitor: take them from Carbon, so pressing
+        // one here names it instead of, say, starting a meeting.
+        GlobalShortcut.capture = { [weak self] combo in
+            self?.handle(type: .keyDown, keyCode: UInt16(truncatingIfNeeded: combo.keyCode), flags: combo.modifierFlags)
+        }
 
         let center = NotificationCenter.default
         let cancelOnMain: @Sendable (Notification) -> Void = { [weak self] _ in
@@ -77,6 +83,9 @@ final class HotkeyCaptureModel {
     }
 
     func end() {
+        if isCapturing {
+            GlobalShortcut.capture = nil
+        }
         if let monitor {
             NSEvent.removeMonitor(monitor)
             self.monitor = nil

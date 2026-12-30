@@ -70,6 +70,8 @@ final class HotkeyController {
             handleInterrupted()
         case .escape:
             handleEscape()
+        case .doubleCopy:
+            break // `HotkeyRelay` keeps it for the text shortcuts.
         }
     }
 

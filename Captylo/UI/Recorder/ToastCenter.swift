@@ -10,6 +10,8 @@ struct Toast: Sendable {
         case info
         case error
         case action(buttonTitle: String, action: @MainActor () -> Void)
+        /// Something runs; `ToastCenter.showProgress` swaps it for the result.
+        case progress
 
         /// Name for the log. The message itself never goes to the log: calendar toasts carry
         /// the event title.
@@ -18,10 +20,13 @@ struct Toast: Sendable {
             case .info: return "info"
             case .error: return "error"
             case .action: return "action"
+            case .progress: return "progress"
             }
         }
     }
 
+    /// Lets a progress toast be found again when its result is in.
+    var id = UUID()
     let message: String
     let kind: Kind
     /// Seconds on screen instead of the kind's default.
@@ -29,6 +34,8 @@ struct Toast: Sendable {
 
     static let infoDuration: TimeInterval = 3
     static let errorDuration: TimeInterval = 7
+    /// A progress toast whose result never comes does not stay forever.
+    static let progressDuration: TimeInterval = 30
     /// Message column: widest a toast text gets before it wraps, and its font size.
     static let maxMessageWidth: CGFloat = 360
     static let messageFontSize: CGFloat = 13
@@ -47,6 +54,7 @@ struct Toast: Sendable {
         switch kind {
         case .info: return Self.infoDuration
         case .error, .action: return Self.errorDuration
+        case .progress: return Self.progressDuration
         }
     }
 }
@@ -129,6 +137,52 @@ final class ToastCenter: ToastPresenting {
         enqueue(Toast(message: message, kind: .action(buttonTitle: buttonTitle, action: action), lifetime: lifetime))
     }
 
+    /// What is on screen now, for tests.
+    var visibleMessage: String? { model.toast?.message }
+
+    /// Next in line, ahead of anything queued: the user has just pressed the keys for it.
+    func showProgress(_ message: String) -> any ToastProgress {
+        let toast = Toast(message: message, kind: .progress)
+        enqueue(toast, first: true)
+        return Progress(center: self, id: toast.id)
+    }
+
+    /// The handle of one progress toast.
+    private final class Progress: ToastProgress {
+        private weak var center: ToastCenter?
+        private let id: UUID
+
+        init(center: ToastCenter, id: UUID) {
+            self.center = center
+            self.id = id
+        }
+
+        func finish(_ message: String) {
+            center?.replace(id, with: Toast(message: message, kind: .info))
+        }
+
+        func fail(_ message: String) {
+            center?.sounds.play(.error)
+            center?.replace(id, with: Toast(message: message, kind: .error))
+        }
+
+        func offer(message: String, buttonTitle: String, action: @escaping @MainActor () -> Void) {
+            center?.replace(id, with: Toast(message: message, kind: .action(buttonTitle: buttonTitle, action: action)))
+        }
+    }
+
+    /// Puts the result where its progress toast is: on screen, still in the queue, or (the user
+    /// clicked it away) next in line.
+    private func replace(_ id: UUID, with toast: Toast) {
+        if current?.id == id {
+            present(toast)
+        } else if let index = queue.firstIndex(where: { $0.id == id }) {
+            queue[index] = toast
+        } else {
+            enqueue(toast, first: true)
+        }
+    }
+
     /// Fades the visible toast out now; the next queued toast follows.
     func dismissCurrent() {
         guard current != nil else { return }
@@ -139,8 +193,8 @@ final class ToastCenter: ToastPresenting {
 
     // MARK: Queue
 
-    private func enqueue(_ toast: Toast) {
-        queue.append(toast)
+    private func enqueue(_ toast: Toast, first: Bool = false) {
+        queue.insert(toast, at: first ? 0 : queue.count)
         if current == nil {
             presentNext()
         }
@@ -148,7 +202,13 @@ final class ToastCenter: ToastPresenting {
 
     private func presentNext() {
         guard current == nil, !queue.isEmpty else { return }
-        let toast = queue.removeFirst()
+        panel.alphaValue = 0
+        present(queue.removeFirst())
+    }
+
+    /// Shows `toast` in the panel, in place of the one there now.
+    private func present(_ toast: Toast) {
+        dismissTask?.cancel()
         current = toast
         model.toast = toast
 
@@ -157,7 +217,6 @@ final class ToastCenter: ToastPresenting {
         panel.setContentSize(size)
         panel.setFrameOrigin(origin(for: size))
 
-        panel.alphaValue = 0
         panel.orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { context in
             context.duration = VTMotion.toastFadeIn
@@ -275,8 +334,7 @@ private struct ToastCapsule: View {
     }
 
     private var badge: some View {
-        Image(systemName: icon)
-            .font(.system(size: 12, weight: .bold))
+        badgeContent
             .foregroundStyle(Color.white)
             .frame(width: Self.badgeSize, height: Self.badgeSize)
             .background {
@@ -286,6 +344,17 @@ private struct ToastCapsule: View {
             }
             .overlay { Circle().strokeBorder(GlassColor.rim(top: 0.45, bottom: 0.08), lineWidth: 1) }
             .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var badgeContent: some View {
+        if case .progress = toast.kind {
+            ProgressView()
+                .controlSize(.small)
+        } else {
+            Image(systemName: icon)
+                .font(.system(size: 12, weight: .bold))
+        }
     }
 
     private var isError: Bool {
@@ -303,6 +372,7 @@ private struct ToastCapsule: View {
         case .info: return "info"
         case .error: return "exclamationmark"
         case .action: return "bell"
+        case .progress: return "sparkles"
         }
     }
 

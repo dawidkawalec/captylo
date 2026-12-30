@@ -309,9 +309,43 @@ protocol ToastPresenting: AnyObject {
     /// Toast with one action button that stays up for `lifetime` seconds, e.g. as long as the
     /// countdown its button can stop.
     func showAction(message: String, buttonTitle: String, lifetime: TimeInterval, action: @escaping @MainActor () -> Void)
+    /// Toast with a spinner that stays up until the returned handle gets a result.
+    func showProgress(_ message: String) -> any ToastProgress
+}
+
+/// A toast on screen while something runs; its result takes the same place. One result only.
+@MainActor
+protocol ToastProgress: AnyObject {
+    /// Turns into `showInfo`.
+    func finish(_ message: String)
+    /// Turns into `showError`.
+    func fail(_ message: String)
+    /// Turns into `showAction`.
+    func offer(message: String, buttonTitle: String, action: @escaping @MainActor () -> Void)
+}
+
+/// `ToastProgress` for a presenter without one: the result is simply the next toast.
+@MainActor
+final class NextToastProgress: ToastProgress {
+    private let toasts: any ToastPresenting
+
+    init(toasts: any ToastPresenting) {
+        self.toasts = toasts
+    }
+
+    func finish(_ message: String) { toasts.showInfo(message) }
+    func fail(_ message: String) { toasts.showError(message) }
+    func offer(message: String, buttonTitle: String, action: @escaping @MainActor () -> Void) {
+        toasts.showAction(message: message, buttonTitle: buttonTitle, action: action)
+    }
 }
 
 extension ToastPresenting {
+    func showProgress(_ message: String) -> any ToastProgress {
+        showInfo(message)
+        return NextToastProgress(toasts: self)
+    }
+
     func showError(_ error: any Error) {
         let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         showError(message)

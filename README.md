@@ -12,6 +12,7 @@ Captylo is a minimalist, open source dictation app for macOS. Hold a hotkey, spe
 - Local transcription with Whisper large-v3-turbo (WhisperKit, on the Neural Engine), with a live preview in a small floating widget.
 - Optional cloud transcription; if the cloud fails, Captylo falls back to the local model.
 - Optional AI modes (cleanup, email, to-do list, English, your own) with a hard time limit.
+- AI on text you typed yourself (optional, off by default): select it in any app, press ⌘C twice and the version with typos, punctuation and Polish letters fixed replaces it. Add shortcuts of your own, each with its keys and prompt.
 - Learns from your corrections: fix a word once and Captylo remembers it, on your Mac.
 - Dictionary: vocabulary hints and replacement rules for names and terms.
 - History with audio playback, search and CSV export; dashboard with words, sessions and time saved.
@@ -86,7 +87,7 @@ How a public release is made (Developer ID, notarization, the DMG, the update fe
 
 ## Privacy
 
-Transcription runs locally on your Mac by default: recordings and text never leave it. The cloud features are optional and off until you turn them on: cloud transcription receives the recording, the AI modes receive the transcript. API keys are stored in the macOS login Keychain. The code is open, so you can check all of this yourself.
+Transcription runs locally on your Mac by default: recordings and text never leave it. The cloud features are optional and off until you turn them on: cloud transcription receives the recording, the AI modes receive the transcript, a text shortcut receives the text you selected when you press it (never from password fields, password managers or terminals; Captylo does not store it). API keys are stored in the macOS login Keychain. The code is open, so you can check all of this yourself.
 
 In Pro, the cloud and AI requests without a key of your own, and every meeting AI request, go through our server (`api.captylo.com`), which passes them on to the cloud and AI providers and keeps none of the audio or text, not even in its logs. It stores your e-mail address, your sign-in sessions, the state of your subscription and this month's usage counts (audio seconds and AI tokens), nothing else. Payments are handled by the payment provider; we never see your card. The full list of providers and what each one receives is in the [privacy policy](https://captylo.com/prywatnosc/).
 

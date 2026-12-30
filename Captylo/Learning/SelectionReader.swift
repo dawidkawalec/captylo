@@ -29,13 +29,8 @@ enum SelectionReader {
     /// Cmd+C, then the user's clipboard as it was (`TextOutput.takeOverClipboard`, so a restore
     /// still pending after a dictation is honored). Nil when the app copied nothing in `copyWait`.
     static func copySelection(output: TextOutput, pasteboard: NSPasteboard = .general) async -> String? {
-        // ⌃⌥ of ⌃⌥⌘P may still be held; some apps read the live modifier state, not the event's.
+        await waitForModifierRelease()
         let clock = ContinuousClock()
-        let releaseDeadline = clock.now + modifierWait
-        let held: CGEventFlags = [.maskControl, .maskAlternate, .maskCommand, .maskShift]
-        while !CGEventSource.flagsState(.combinedSessionState).intersection(held).isEmpty, clock.now < releaseDeadline {
-            try? await Task.sleep(for: .milliseconds(20))
-        }
         let snapshot = output.takeOverClipboard()
         let before = pasteboard.changeCount
         guard await KeySynth.copyCommand() else {
@@ -50,8 +45,30 @@ enum SelectionReader {
             snapshot.restore(to: pasteboard)
             return nil
         }
-        let text = pasteboard.string(forType: .string)
+        let text = copiedText(on: pasteboard)
         snapshot.restore(to: pasteboard)
         return text
+    }
+
+    /// The plain text on the clipboard; nil when its app marked it as a secret (password managers).
+    static func copiedText(on pasteboard: NSPasteboard = .general) -> String? {
+        isConcealed(pasteboard) ? nil : pasteboard.string(forType: .string)
+    }
+
+    static func isConcealed(_ pasteboard: NSPasteboard = .general) -> Bool {
+        pasteboard.types?.contains(concealedType) == true
+    }
+
+    static let concealedType = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
+
+    /// The keys of the shortcut (⌃⌥ of ⌃⌥⌘P) may still be held when we post ⌘C or ⌘V; some apps
+    /// read the live modifier state, not the event's. Waits at most `modifierWait`.
+    static func waitForModifierRelease() async {
+        let clock = ContinuousClock()
+        let deadline = clock.now + modifierWait
+        let held: CGEventFlags = [.maskControl, .maskAlternate, .maskCommand, .maskShift]
+        while !CGEventSource.flagsState(.combinedSessionState).intersection(held).isEmpty, clock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
     }
 }

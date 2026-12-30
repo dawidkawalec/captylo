@@ -17,11 +17,15 @@ How to measure: run `Captylo --ax-probe --show-text` from a build that has the A
 | Slack | com.tinyspeck.slackmacgap | | | | Electron |
 | VS Code | com.microsoft.VSCode | | | | Electron, editor may be canvas-like |
 | Word | com.microsoft.Word | | | | |
-| Telegram | ru.keepcoder.Telegram | | | | |
-| Claude desktop | com.anthropic.claudefordesktop | | | | Electron |
+| WhatsApp | net.whatsapp.WhatsApp | AXTextArea | yes | not tested | reports range and selected text; `AXSelectedText` is not settable, so a replacement has to be a paste (read-only probe, 2026-12-30) |
+| Telegram | ru.keepcoder.Telegram | AXTextArea | yes | not tested | reports range and selected text (read-only probe, 2026-12-30) |
+| Claude desktop | com.anthropic.claudefordesktop | AXTextArea | yes | not tested | Electron; the first look at the focused field can come back empty, the next ones do not (read-only probe, 2026-12-30) |
+| T3 Code | (Electron) | AXTextArea | yes | not tested | as Claude desktop (read-only probe, 2026-12-30) |
 | Terminal / iTerm / Warp / Ghostty | com.apple.Terminal ... | | | | always excluded (`EditWatcher.excludedBundleIDs`): the "field" is the whole scrollback |
 
-Not tested on purpose: Mail, Notes, Slack, Word, Claude and other apps with the owner's real data (a test could leave notes or drafts, or send a message). Check them by hand with `--ax-probe --show-text`.
+Not tested on purpose: Mail, Notes, Slack, Word and other apps with the owner's real data (a test could leave notes or drafts, or send a message). Check them by hand with `--ax-probe --show-text`. The read-only probe behind the 2026-12-30 rows looked only at roles, attributes and lengths and typed nothing.
+
+Text shortcuts (`LiveSelectionAccess`) need more than the edit watcher: an editable role plus the selected range and text. Where an app hides its selection they do not paste, and the answer goes to the clipboard.
 
 Findings that shaped `EditWatcher`:
 

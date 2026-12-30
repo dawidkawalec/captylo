@@ -157,4 +157,75 @@ struct HotkeyTapTests {
         #expect(repeated == HotkeyTap.Decision(event: nil, suppress: true))
         #expect(!state.pressed)
     }
+
+    // MARK: ⌘C ⌘C
+
+    /// Presses ⌘C (or another key) at the given times and says which press completed a pair.
+    private func copies(
+        _ state: inout HotkeyTap.State,
+        at times: [TimeInterval],
+        keyCode: UInt16 = KeyCode.c,
+        flags: NSEvent.ModifierFlags = [.command],
+        autorepeat: Bool = false
+    ) -> [Bool] {
+        times.map { now in
+            let decision = decide(&state, .keyDown, keyCode, flags, autorepeat: autorepeat, now: now)
+            #expect(!decision.suppress, "both copies reach the app")
+            return decision.doubleCopy
+        }
+    }
+
+    @Test func twoQuickCopiesArePairedOnce() {
+        var state = HotkeyTap.State(copyKeyCode: KeyCode.c)
+        #expect(copies(&state, at: [1, 1.399]) == [false, true])
+        // The third press starts a new pair instead of completing another one.
+        #expect(copies(&state, at: [1.5, 1.6]) == [false, true])
+    }
+
+    @Test func slowCopiesAreJustCopies() {
+        var state = HotkeyTap.State(copyKeyCode: KeyCode.c)
+        #expect(copies(&state, at: [1, 1.401]) == [false, false])
+        // The late one may still be the first of a pair.
+        #expect(copies(&state, at: [1.7]) == [true])
+    }
+
+    @Test func anotherKeyOrAHeldCopyStartsOver() {
+        var state = HotkeyTap.State(copyKeyCode: KeyCode.c)
+        #expect(copies(&state, at: [1]) == [false])
+        #expect(decide(&state, .keyDown, KeyCode.v, [.command], now: 1.1) == .passThrough)
+        #expect(copies(&state, at: [1.2]) == [false])
+        #expect(copies(&state, at: [1.25, 1.3], autorepeat: true) == [false, false])
+        #expect(copies(&state, at: [1.35]) == [false])
+    }
+
+    @Test func otherModifiersAreNotACopy() {
+        var state = HotkeyTap.State(copyKeyCode: KeyCode.c)
+        #expect(copies(&state, at: [1, 1.1], flags: [.command, .shift]) == [false, false])
+        #expect(copies(&state, at: [2, 2.1], flags: []) == [false, false])
+        // Caps Lock changes nothing.
+        #expect(copies(&state, at: [3, 3.1], flags: [.command, .capsLock]) == [false, true])
+    }
+
+    @Test func commandMayBeLetGoInBetween() {
+        var state = HotkeyTap.State(copyKeyCode: KeyCode.c)
+        #expect(copies(&state, at: [1]) == [false])
+        _ = decide(&state, .keyUp, KeyCode.c, [.command], now: 1.05)
+        _ = decide(&state, .flagsChanged, KeyCode.leftCommand, [], now: 1.1)
+        _ = decide(&state, .flagsChanged, KeyCode.leftCommand, [.command], now: 1.2)
+        #expect(copies(&state, at: [1.3]) == [true])
+    }
+
+    @Test func copiesAreIgnoredWhileNoShortcutUsesThem() {
+        var state = HotkeyTap.State()
+        #expect(copies(&state, at: [1, 1.1]) == [false, false])
+        #expect(state.firstCopyAt == nil)
+    }
+
+    @Test func rightCommandAsTheHotkeyStillCopiesTwice() {
+        var state = HotkeyTap.State(hotkey: .rightCommand, copyKeyCode: KeyCode.c)
+        _ = decide(&state, .flagsChanged, KeyCode.rightCommand, [.command], now: 1)
+        let first = decide(&state, .keyDown, KeyCode.c, [.command], now: 1.1)
+        #expect(first == HotkeyTap.Decision(event: .interrupted, suppress: false), "the take is dropped")
+        #expect(copies(&state, at: [1.3]) == [true])
+    }
 }

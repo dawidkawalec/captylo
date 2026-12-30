@@ -148,6 +148,25 @@ enum AXText {
         return (copyAttribute(element, kAXFocusedAttribute) as? NSNumber)?.boolValue
     }
 
+    /// A password field.
+    static func isSecure(_ element: AXUIElement) -> Bool {
+        applyTimeout()
+        return (copyAttribute(element, kAXSubroleAttribute) as? String) == (kAXSecureTextFieldSubrole as String)
+    }
+
+    /// A text field the user can type in: a text role whose value may be set. A web page, a PDF and
+    /// a read-only text view report a selection too, but not this.
+    static func isEditable(_ element: AXUIElement) -> Bool {
+        applyTimeout()
+        guard let role = copyAttribute(element, kAXRoleAttribute) as? String, editableRoles.contains(role) else { return false }
+        var settable = DarwinBoolean(false)
+        return AXUIElementIsAttributeSettable(element, kAXValueAttribute as CFString, &settable) == .success && settable.boolValue
+    }
+
+    private static let editableRoles: Set<String> = [
+        kAXTextAreaRole as String, kAXTextFieldRole as String, kAXComboBoxRole as String,
+    ]
+
     // MARK: - Helpers
 
     private static func selectedRange(of element: AXUIElement) -> NSRange? {

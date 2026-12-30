@@ -18,6 +18,7 @@ final class AppSettings {
         case aiPrompt = "ai.prompt"
         case aiModes = "ai.modes"
         case aiActiveModeID = "ai.activeModeID"
+        case textShortcuts = "textShortcuts.items"
         case micSelection = "mic.selection"
         case sounds
         case muteWhileRecording
@@ -300,6 +301,58 @@ final class AppSettings {
               trimmed != CleanupPrompt.defaultTemplate.trimmingCharacters(in: .whitespacesAndNewlines)
         else { return nil }
         return BuiltInAIModes.migratedPrompt(legacyPrompt)
+    }
+
+    // MARK: Text shortcuts ("Skróty do zaznaczonego tekstu")
+
+    /// The shortcuts in display order, the built-in ones always among them (off until switched on).
+    var textShortcuts: [TextShortcut] {
+        get {
+            track(\.textShortcuts)
+            let stored = decode([TextShortcut].self, .textShortcuts) ?? []
+            let missing = BuiltInTextShortcuts.all.filter { builtIn in
+                !stored.contains { $0.builtInKey == builtIn.builtInKey }
+            }
+            return missing + stored
+        }
+        set { withMutation(keyPath: \.textShortcuts) { encode(newValue, .textShortcuts) } }
+    }
+
+    func textShortcut(id: UUID) -> TextShortcut? {
+        textShortcuts.first { $0.id == id }
+    }
+
+    /// Replaces the shortcut with the same id (its built-in key is kept), or adds a new one. Keys
+    /// belong to one shortcut at a time: saving one that is on switches off the one that had them.
+    func saveTextShortcut(_ shortcut: TextShortcut) {
+        var shortcuts = textShortcuts
+        var saved = shortcut
+        saved.isEnabled = shortcut.isEnabled && shortcut.trigger != nil
+        if saved.isEnabled {
+            for index in shortcuts.indices where shortcuts[index].trigger == saved.trigger {
+                shortcuts[index].isEnabled = false
+            }
+        }
+        if let index = shortcuts.firstIndex(where: { $0.id == shortcut.id }) {
+            saved.builtInKey = shortcuts[index].builtInKey
+            shortcuts[index] = saved
+        } else {
+            saved.builtInKey = nil
+            shortcuts.append(saved)
+        }
+        textShortcuts = shortcuts
+    }
+
+    /// The switch in the list. Without keys a shortcut stays off.
+    func setTextShortcut(id: UUID, isEnabled: Bool) {
+        guard var shortcut = textShortcut(id: id) else { return }
+        shortcut.isEnabled = isEnabled
+        saveTextShortcut(shortcut)
+    }
+
+    /// Only the user's own: a built-in can be switched off.
+    func deleteTextShortcut(id: UUID) {
+        textShortcuts = textShortcuts.filter { $0.id != id || $0.isBuiltIn }
     }
 
     // MARK: Audio

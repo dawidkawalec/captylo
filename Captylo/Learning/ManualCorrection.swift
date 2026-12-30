@@ -14,7 +14,7 @@ final class ManualCorrection {
     private let output: TextOutput
     private let toasts: any ToastPresenting
     private let outputSettings: () -> OutputSettings
-    /// A take records, transcribes or pastes: its Cmd+V must not meet ours or land in the panel.
+    /// A take (or a text shortcut) runs: its Cmd+V must not meet ours or land in the panel.
     /// Set by `AppState` once the dictation controller exists.
     var isDictating: () -> Bool = { false }
 
@@ -34,7 +34,8 @@ final class ManualCorrection {
         self.outputSettings = outputSettings
     }
 
-    var isShowing: Bool { panel != nil }
+    /// Reading the selection, waiting for the right version, or pasting it.
+    var isActive: Bool { panel != nil || isBusy }
 
     /// ⌃⌥⌘P: reads the selection of the frontmost app.
     func start() {

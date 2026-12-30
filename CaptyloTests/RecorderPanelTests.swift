@@ -109,6 +109,41 @@ struct RecorderPanelTests {
         center.dismissCurrent()
     }
 
+    @Test func aProgressToastTurnsIntoItsResultInPlace() async throws {
+        guard hasDisplay else { return }
+        let sounds = RecorderSpySoundPlayer()
+        let center = ToastCenter(sounds: sounds)
+        let progress = center.showProgress("Poprawiam")
+        center.showInfo("Później")
+        #expect(center.visibleMessage == "Poprawiam")
+        progress.finish("Gotowe")
+        #expect(center.visibleMessage == "Gotowe")
+        center.dismissCurrent()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(center.visibleMessage == "Później")
+
+        // Still in the queue: the result takes its place, ahead of the rest.
+        let queued = center.showProgress("Poprawiam 2")
+        queued.fail("Błąd")
+        #expect(sounds.played == [.error])
+        center.dismissCurrent()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(center.visibleMessage == "Błąd")
+        center.dismissCurrent()
+    }
+
+    @Test func aProgressToastClickedAwayStillShowsItsResult() async throws {
+        guard hasDisplay else { return }
+        let center = ToastCenter(sounds: RecorderSpySoundPlayer())
+        let progress = center.showProgress("Poprawiam")
+        center.dismissCurrent()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(center.visibleMessage == nil)
+        progress.finish("Gotowe")
+        #expect(center.visibleMessage == "Gotowe")
+        center.dismissCurrent()
+    }
+
     @Test func toastLifetimeOverridesTheKindDefault() {
         #expect(Toast(message: "x", kind: .action(buttonTitle: "OK", action: {})).duration == Toast.errorDuration)
         #expect(Toast(message: "x", kind: .action(buttonTitle: "OK", action: {}), lifetime: 15).duration == 15)

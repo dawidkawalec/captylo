@@ -17,6 +17,9 @@ enum KeyboardLayout {
     private static var cachedSourceID: String?
     private static var cachedKeyCodes: [UInt8: CGKeyCode] = [:]
     private static var changeObserver: (any NSObjectProtocol)?
+    /// After the user switched the layout (once a key code was looked up): the event tap holds a
+    /// copy of the "c" key for ⌘C ⌘C.
+    static var onChange: (() -> Void)?
 
     /// Key code producing "v" with Command held in the current layout, `0x09` when unknown.
     static func keyCodeForV() -> CGKeyCode {
@@ -116,6 +119,7 @@ enum KeyboardLayout {
         ) { _ in
             Task { @MainActor in
                 invalidateCache()
+                onChange?()
             }
         }
     }

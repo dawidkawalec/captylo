@@ -31,47 +31,15 @@ struct AIModeEditorSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        ToolEditorSheet {
             header
-                .padding(.horizontal, 28)
-                .padding(.top, 24)
-                .padding(.bottom, 14)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    settingsPanel
-                    promptPanel
-                    AIModeTestPanel(mode: draft, tester: tester)
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 6)
-                .padding(.bottom, 18)
-            }
-            .scrollContentBackground(.hidden)
-            .mask {
-                // Soft fade where the panels slide under the header and the footer.
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0),
-                        .init(color: .black, location: 0.025),
-                        .init(color: .black, location: 0.97),
-                        .init(color: .clear, location: 1),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            }
+        } content: {
+            settingsPanel
+            promptPanel
+            AIModeTestPanel(mode: draft, tester: tester)
+        } footer: {
             footer
-                .padding(.horizontal, 28)
-                .padding(.top, 10)
-                .padding(.bottom, 20)
         }
-        .frame(minWidth: 660, idealWidth: 680, maxWidth: 820, minHeight: 480, idealHeight: 680, maxHeight: 980)
-        .background {
-            DuskBackground(role: .sheet)
-        }
-        .environment(\.colorScheme, .dark)
-        .foregroundStyle(GlassColor.textPrimary)
-        .tint(GlassColor.accent)
     }
 
     // MARK: Header and footer

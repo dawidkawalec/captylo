@@ -146,6 +146,11 @@ enum DesignPreviewData {
         environment["CAPTYLO_PREVIEW_ASK_ALL"] == "1"
     }
 
+    /// `CAPTYLO_PREVIEW_SHORTCUT=1`: `main-ustawienia` opens the editor of the sample text shortcut.
+    static func opensTextShortcutEditor(environment: [String: String] = ProcessInfo.processInfo.environment) -> Bool {
+        environment["CAPTYLO_PREVIEW_SHORTCUT"] == "1"
+    }
+
     /// The preview's "Zapytaj wszystkie spotkania" answer over the sample meetings (found by
     /// title in `meetings`, the loaded list): citations into the budget meeting and the client
     /// call, both as sources. Empty when they are not on the list.
@@ -276,6 +281,9 @@ enum DesignPreviewData {
         // Built-ins plus one custom mode; "Czyszczenie" stays active.
         settings.aiModes = BuiltInAIModes.all + [sampleCustomMode]
         settings.aiActiveModeID = BuiltInAIModes.cleanupID
+        // "Oczyść tekst" on, plus one of the user's own.
+        settings.setTextShortcut(id: BuiltInTextShortcuts.cleanupID, isEnabled: true)
+        settings.saveTextShortcut(sampleTextShortcut)
         settings.dashboardRange = dayRange
         settings.openRouterModelsCache = try? JSONEncoder().encode(openRouterModels)
         settings.openRouterModelsCachedAt = Date()
@@ -416,6 +424,22 @@ enum DesignPreviewData {
             ),
             kind: .rewrite,
             deadlineSeconds: 8
+        )
+    }
+
+    /// A user-made text shortcut next to "Oczyść tekst" in Ustawienia.
+    static var sampleTextShortcut: TextShortcut {
+        TextShortcut(
+            id: UUID(uuidString: "0CA91000-0000-4000-8000-0000000001A1")!,
+            name: "Po angielsku",
+            symbol: "globe",
+            prompt: BuiltInTextShortcuts.customTemplate.replacingOccurrences(
+                of: "describe the result you want here, for example \"translate it into English\" or \"make it shorter and more polite\"",
+                with: "translate it into natural, friendly English"
+            ),
+            // ⌃⌥⌘E
+            trigger: .combo(Hotkey(kind: .key, keyCode: 0x0E, flags: [.control, .option, .command])),
+            isEnabled: true
         )
     }
 
