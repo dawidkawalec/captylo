@@ -67,7 +67,8 @@ Captylo/
                   Account/ ("Konto Captylo": AccountSettingsPanel, AccountSignInForm, AccountPlanCard; ProStatusCard on Modele),
                   Meetings/ (MeetingsView, MeetingListView, MeetingDetailView, MeetingLiveBar, MeetingTranscriptView, MeetingNotesEditor, MeetingAINotesView, MeetingConsentCard, MeetingsEmptyState, MeetingsSettingsPanel,
                              UpcomingMeetingsStrip, MeetingParticipantsLabel, MeetingSearchHitsView, MeetingAskView, LibraryAskPanel + LibraryAnswerView, MCPSettingsRow and small helpers),
-                  MenuBar/ (MenuBarMenu, MenuBarLabel), Onboarding/ (OnboardingView, OnboardingSteps, OnboardingHeader, OnboardingProgressTrack, OnboardingOrb, OnboardingBrandMark, OnboardingKeycap, OnboardingWaveform, PasteOnlyTextView)
+                  MenuBar/ (MenuBarMenu, MenuBarLabel), Onboarding/ (OnboardingView, OnboardingSteps, OnboardingHeader, OnboardingProgressTrack, OnboardingOrb, OnboardingBrandMark, OnboardingKeycap, OnboardingWaveform, PasteOnlyTextView),
+                  WhatsNew/ (WhatsNew, WhatsNewPresenter, WhatsNewView: the one-time "Nowość" window after an update)
   Resources/      Assets.xcassets (AppIcon, MenuBarIcon template, BrandSymbol, BrandWordmark, AccentColor), Fonts/ (Manrope, Inter, OFL), Sounds/, Localizable.xcstrings, InfoPlist.xcstrings
 CaptyloTests/     TextProcessorTests, HotkeyTests, StatsTests, NetworkingTests, EnhancerTests, Meeting*Tests, ...
 ```
@@ -94,6 +95,8 @@ Timing budget on Apple Silicon: key-up to paste <= 400 ms local; with AI cleanup
 5. **Paste.** Only when the same app, field, range and text are still selected; otherwise the answer goes to the clipboard and a toast says so. `EditWatcher` is flushed first, so the learning never takes the AI's changes for the user's. The paste keeps the spaces and line breaks at the edges of the selection (`OutputSettings.keepsEdges`), the clipboard is restored, ⌘Z in the app undoes it. Plain text only: bold and links inside the selection are lost.
 
 Nothing is stored: no history, no statistics, and the log gets lengths only. The built-in saves only what the user changed, so a better prompt in a later version reaches everyone who kept the original.
+
+**"Nowość" window.** After an update `WhatsNewPresenter` shows once what ⌘C ⌘C does, with "Włącz" (switches "Oczyść tekst" on), "Nie teraz" and "Ustawienia". `WhatsNew.shouldShow` leaves out new users (onboarding not finished) and people who already use ⌘C ⌘C or changed the keys; `whatsNew.seen` keeps the id of the last announcement. For another announcement change `WhatsNew.current`, its condition and the copy in `WhatsNewView`.
 
 ## Spotkania (notetaker)
 

@@ -37,6 +37,7 @@ final class AppSettings {
         case audioRetentionDays
         case onboardingStep = "onboarding.step"
         case onboardingDone = "onboarding.done"
+        case whatsNewSeen = "whatsNew.seen"
         case dashboardRange = "dashboard.range"
         case dashboardMode = "dashboard.mode"
         case dashboardMetric = "dashboard.metric"
@@ -586,6 +587,12 @@ final class AppSettings {
     var onboardingDone: Bool {
         get { track(\.onboardingDone); return bool(.onboardingDone, default: false) }
         set { withMutation(keyPath: \.onboardingDone) { defaults.set(newValue, forKey: Key.onboardingDone.rawValue) } }
+    }
+
+    /// The last "Nowość" announcement this Mac has had (`WhatsNew.current`); empty = none.
+    var whatsNewSeen: String {
+        get { track(\.whatsNewSeen); return string(.whatsNewSeen, default: "") }
+        set { withMutation(keyPath: \.whatsNewSeen) { defaults.set(newValue, forKey: Key.whatsNewSeen.rawValue) } }
     }
 
     // MARK: Dashboard

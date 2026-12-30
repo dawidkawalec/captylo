@@ -126,7 +126,8 @@ struct AppSettingsTests {
         #expect(raw.contains("stt.captylo"))
         #expect(raw.contains("notes.shortcut"))
         #expect(raw.contains("textShortcuts.items"))
-        #expect(AppSettings.keys.count == 53)
+        #expect(raw.contains("whatsNew.seen"))
+        #expect(AppSettings.keys.count == 54)
     }
 
     @Test func accountCacheDefaultsEmptyAndPersists() throws {

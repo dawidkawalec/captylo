@@ -74,6 +74,8 @@ final class DesignPreviewRunner {
             )
         case .correction:
             windowNumber = showCorrection()
+        case .whatsNew:
+            windowNumber = showWhatsNew()
         }
 
         // One layout pass and the first frames of the entry animation before reporting (the
@@ -201,6 +203,20 @@ final class DesignPreviewRunner {
             defer: false
         )
         OnboardingPresenter.configure(window, rootView: OnboardingView(model: model))
+        return present(window)
+    }
+
+    private func showWhatsNew() -> Int {
+        let window = DesignPreviewWindow(
+            contentRect: NSRect(origin: .zero, size: WhatsNewPresenter.windowSize),
+            styleMask: WhatsNewPresenter.windowStyle,
+            backing: .buffered,
+            defer: false
+        )
+        WhatsNewPresenter.configure(
+            window,
+            rootView: WhatsNewView(settings: appState.settings, openSettings: {}, close: {})
+        )
         return present(window)
     }
 

@@ -1,6 +1,61 @@
 {
   "sourceLanguage": "pl",
   "strings": {
+    "Nowość": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "New" } }
+      }
+    },
+    "Nowość w Captylo": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "New in Captylo" } }
+      }
+    },
+    "Popraw tekst przez ⌘C ⌘C": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Fix any text with ⌘C ⌘C" } }
+      }
+    },
+    "Zaznacz swój tekst w dowolnej aplikacji i naciśnij ⌘C dwa razy. Captylo poprawi literówki, polskie znaki i przecinki, a potem podmieni tekst w tym samym miejscu.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Select your text in any app and press ⌘C twice. Captylo fixes typos, missing accents and punctuation, then puts the clean text in the same place." } }
+      }
+    },
+    "Przed": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Before" } }
+      }
+    },
+    "Po": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "After" } }
+      }
+    },
+    "czesc, zrobie to pozniej i dam znac": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "hi, ill do it tommorow and let you know" } }
+      }
+    },
+    "Cześć, zrobię to później i dam znać.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Hi, I'll do it tomorrow and let you know." } }
+      }
+    },
+    "Zaznaczony tekst trafia do AI w chmurze tylko wtedy, gdy naciśniesz skrót. Działa w Captylo Pro albo z własnym kluczem.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The selected text goes to AI in the cloud only when you press the shortcut. Works with Captylo Pro or your own key." } }
+      }
+    },
+    "Włącz": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Turn on" } }
+      }
+    },
+    "Włączone. Zaznacz tekst i spróbuj.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "It's on. Select some text and try it." } }
+      }
+    },
     "Naciśnij skrót w dowolnej aplikacji, powiedz, co chcesz zapamiętać, i naciśnij go jeszcze raz. Nagranie i jego tekst trafią do Notatek, nic nie zostanie wklejone.": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Press the shortcut in any app, say what you want to remember and press it again. The recording and its text go to Notes, nothing is pasted." } }

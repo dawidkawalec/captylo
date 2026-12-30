@@ -62,6 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if case .openSection(let section) = appState.debugCommand {
             appState.windowPresenter.openMain(section: section)
         } else {
+            WhatsNewPresenter.showIfNeeded(appState)
             OnboardingPresenter.showIfNeeded(appState)
         }
     }

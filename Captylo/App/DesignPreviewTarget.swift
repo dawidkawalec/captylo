@@ -28,6 +28,8 @@ enum DesignPreviewTarget: String, CaseIterable, Sendable {
     case glassGallery = "glass-gallery"
     /// The "Popraw" panel (⌃⌥⌘P) with a fix that will be learned as a rule.
     case correction = "popraw"
+    /// The one-time "Nowość" window after an update.
+    case whatsNew = "whats-new"
 
     /// Space separated list for error messages.
     static var listing: String {
@@ -40,6 +42,7 @@ enum DesignPreviewTarget: String, CaseIterable, Sendable {
         case main(MainSection)
         case gallery
         case correction
+        case whatsNew
     }
 
     var kind: Kind {
@@ -63,6 +66,7 @@ enum DesignPreviewTarget: String, CaseIterable, Sendable {
         case .mainUstawienia: return .main(.ustawienia)
         case .glassGallery: return .gallery
         case .correction: return .correction
+        case .whatsNew: return .whatsNew
         }
     }
 
