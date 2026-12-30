@@ -6,6 +6,15 @@
     <description>Captylo updates</description>
     <language>en</language>
     <item>
+      <title>Captylo 1.0.19</title>
+      <pubDate>Wed, 30 Dec 2026 14:53:29 +0100</pubDate>
+      <sparkle:version>171</sparkle:version>
+      <sparkle:shortVersionString>1.0.19</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.4</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://captylo.com/updates/notes/1.0.19.html</sparkle:releaseNotesLink>
+      <enclosure url="https://captylo.com/download/Captylo-1.0.19.dmg" length="21698438" type="application/octet-stream" sparkle:edSignature="XSIuYRyQ9EZmPbS7ud4pBsiLos6vZ7o/gkeubso834RiHilJCFepEk2hc5/ZX5RhBTN+uTJDMB9upGorDS8jDw==" />
+    </item>
+    <item>
       <title>Captylo 1.0.18</title>
       <pubDate>Wed, 30 Dec 2026 14:01:08 +0100</pubDate>
       <sparkle:version>168</sparkle:version>
