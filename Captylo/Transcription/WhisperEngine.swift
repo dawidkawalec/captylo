@@ -47,6 +47,9 @@ actor WhisperEngine: LocalTranscribing, MeetingSpeechTranscribing {
     /// Final passes waiting for the model; a running preview stops decoding while this is above 0.
     private let pendingFinals = OSAllocatedUnfairLock(initialState: 0)
     private var kit: WhisperKit?
+    /// The kit's decoder; `run` tells it which languages to expect.
+    private let decoder = LanguageChoosingDecoder()
+    private let languageChoice: @Sendable () -> LanguageChoice
     private var loadTask: Task<Void, any Error>?
     private var busy = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
@@ -55,7 +58,10 @@ actor WhisperEngine: LocalTranscribing, MeetingSpeechTranscribing {
 
     /// No vocabulary prompt: on the owner's meeting (2026-10-02) a prompt of 3 or 11 terms fixed
     /// one surname but dropped 2-3 times more words (168-209 deletions vs 63) and ran slower.
-    init() {}
+    /// - Parameter languageChoice: what "Automatycznie" chooses from, read before every pass.
+    init(languageChoice: @escaping @Sendable () -> LanguageChoice = { LanguageChoice() }) {
+        self.languageChoice = languageChoice
+    }
 
     /// Readable from any isolation domain without a hop (the model store polls it from the main actor).
     nonisolated var state: State {
@@ -127,6 +133,7 @@ actor WhisperEngine: LocalTranscribing, MeetingSpeechTranscribing {
                 downloadBase: AppPaths.whisperDownloadBase,
                 modelFolder: Self.modelFolder.path(percentEncoded: false),
                 tokenizerFolder: AppPaths.whisperDownloadBase,
+                textDecoder: decoder,
                 verbose: false,
                 logLevel: .error,
                 prewarm: true,
@@ -161,7 +168,7 @@ actor WhisperEngine: LocalTranscribing, MeetingSpeechTranscribing {
         defer { release() }
         let capped = Array(tail.suffix(Self.maxPreviewSamples))
         let pendingFinals = pendingFinals
-        let segments = try await run(capped, language: language, words: false, isFinal: false, on: kit, label: "whisper.preview") { _ in
+        let segments = try await run(capped, language: language, words: false, on: kit, label: "whisper.preview") { _ in
             pendingFinals.withLock { $0 } == 0
         }
         return Self.text(of: segments)
@@ -197,7 +204,7 @@ actor WhisperEngine: LocalTranscribing, MeetingSpeechTranscribing {
         defer { release() }
         // Read after the wait: the model may have been deleted meanwhile.
         guard let kit else { throw DictationError.modelNotReady }
-        return try await run(samples, language: language, words: words, isFinal: true, on: kit, label: label)
+        return try await run(samples, language: language, words: words, on: kit, label: label)
     }
 
     private func acquire() async {
@@ -222,7 +229,6 @@ actor WhisperEngine: LocalTranscribing, MeetingSpeechTranscribing {
         _ samples: [Float],
         language: String?,
         words: Bool,
-        isFinal: Bool,
         on kit: WhisperKit,
         label: StaticString,
         shouldContinue: (@Sendable (TranscriptionProgress) -> Bool?)? = nil
@@ -232,11 +238,14 @@ actor WhisperEngine: LocalTranscribing, MeetingSpeechTranscribing {
         let start = clock.now
         let interval = Log.signposter.beginInterval(label, id: Log.signposter.makeSignpostID())
         defer { Log.signposter.endInterval(label, interval) }
+        // A meeting has other people in it: the user's list is then only a hint.
+        decoder.choice = languageChoice()
+        if words { decoder.choice.strict = false }
         // No first-token threshold: a low first token ends the segment empty and leaves it to the
         // temperature fallback, and utterances cut at 14 s often start mid-sentence, so whole
-        // utterances of real speech vanished at random (seen on the owner's meeting). Final passes
-        // also skip the no-speech check: the audio is known to hold speech (the meeting VAD cut
-        // it, or the user held the hotkey); silence in a dictation is caught by the router's filter.
+        // utterances of real speech vanished at random (seen on the owner's meeting). No
+        // no-speech threshold either: WhisperKit 1.1.0 never computes that probability. Silence is
+        // caught before the pass, by the meeting VAD or by `SpeechPresence`.
         let options = DecodingOptions(
             language: language,
             usePrefillPrompt: true,
@@ -244,7 +253,7 @@ actor WhisperEngine: LocalTranscribing, MeetingSpeechTranscribing {
             skipSpecialTokens: true,
             wordTimestamps: words,
             firstTokenLogProbThreshold: nil,
-            noSpeechThreshold: isFinal ? nil : 0.6,
+            noSpeechThreshold: nil,
             chunkingStrategy: samples.count > Self.maxSingleWindowSamples ? .vad : nil
         )
         let results = try await kit.transcribe(audioArray: samples, decodeOptions: options, callback: shouldContinue)

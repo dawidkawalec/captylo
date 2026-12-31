@@ -7,18 +7,21 @@ import os
 /// limit, falls back to the local engine when the model is installed (`usedFallback` with the
 /// reason in `fallbackError`), otherwise surfaces as `DictationError.stt`.
 struct TranscriptionRouter: TranscriptionRouting {
-    /// Below this RMS the recording counts as silence for the hallucination filter (gotcha 87).
+    /// Without a voice detector, below this RMS it is doubtful that anyone spoke (gotcha 87).
     static let silenceRMS: Float = 0.003
-    /// Phrases cloud models invent on near-silent Polish audio; matched case-insensitively.
+    /// Film endings and subtitle credits the models invent on near-silent audio, in the languages
+    /// seen so far; matched case-insensitively and only on doubtful recordings.
     static let hallucinations: [String] = [
-        "Napisy stworzone przez społeczność Amara.org",
-        "Dziękuję za uwagę",
-        "Dziękuję za oglądanie",
-        "Subtitles by",
+        "Amara.org", "Subtitles by", "Субтитры", "Untertitel", "Sous-titr", "字幕",
+        "Dziękuję za uwagę", "Dziękuję za oglądanie", "Dziękuję za obejrzenie",
+        "Dziękujemy za uwagę", "Dziękujemy za oglądanie", "Dziękujemy za obejrzenie",
+        "Thanks for watching", "Thank you for watching", "ご視聴ありがとう", "Спасибо за просмотр",
+        "Vielen Dank fürs Zuschauen", "Merci d'avoir regardé", "Gracias por ver",
     ]
     /// Short lines Whisper says on silence; dropped only when they are the whole text.
     static let silenceOnlyLines: Set<String> = [
-        "dziękuję", "dziękuję bardzo", "dzięki", "thank you", "thanks for watching",
+        "dziękuję", "dziękuję bardzo", "dzięki", "thank you", "you", "okay",
+        "спасибо", "merci", "gracias", "obrigado", "grazie", "danke", "vielen dank", "ありがとうございました",
     ]
 
     /// How long a take waits for a model that is still being prepared (the first load compiles it
@@ -30,6 +33,7 @@ struct TranscriptionRouter: TranscriptionRouting {
     private let localReady: @Sendable () -> Bool
     private let elevenLabs: ElevenLabsSTT
     private let modelWait: Duration
+    private let presence: SpeechPresence?
 
     /// - Parameters:
     ///   - local: the Whisper engine (or a fake in tests).
@@ -37,18 +41,21 @@ struct TranscriptionRouter: TranscriptionRouting {
     ///   - localReady: whether the model is loaded; while it is not, the local engine tries the
     ///     cloud first and a local pass waits at most `modelWait`.
     ///   - elevenLabs: the cloud client; its key provider decides `missingKey`.
+    ///   - presence: a recording without speech is not transcribed at all, on either engine.
     init(
         local: any LocalTranscribing,
         localInstalled: @escaping @Sendable () -> Bool,
         localReady: @escaping @Sendable () -> Bool = { true },
         elevenLabs: ElevenLabsSTT,
-        modelWait: Duration = TranscriptionRouter.defaultModelWait
+        modelWait: Duration = TranscriptionRouter.defaultModelWait,
+        presence: SpeechPresence? = nil
     ) {
         self.local = local
         self.localInstalled = localInstalled
         self.localReady = localReady
         self.elevenLabs = elevenLabs
         self.modelWait = modelWait
+        self.presence = presence
     }
 
     func transcribe(
@@ -61,6 +68,13 @@ struct TranscriptionRouter: TranscriptionRouting {
         let start = clock.now
         let interval = Log.signposter.beginInterval("transcribe", id: Log.signposter.makeSignpostID())
         defer { Log.signposter.endInterval("transcribe", interval) }
+
+        let speech = await presence?.peakProbability(audio.samples)
+        if let speech, speech < SpeechPresence.silence {
+            Log.transcription.notice("No speech in \(audio.duration, format: .fixed(precision: 1)) s (\(speech, format: .fixed(precision: 2))), not transcribed")
+            let ms = Int(start.duration(to: clock.now) / .milliseconds(1))
+            return TranscriptionResult(text: "", modelName: engine.modelName, ms: ms, usedFallback: false)
+        }
 
         let text: String
         let modelName: String
@@ -101,7 +115,8 @@ struct TranscriptionRouter: TranscriptionRouting {
         }
 
         let ms = Int(start.duration(to: clock.now) / .milliseconds(1))
-        let filtered = Self.filterHallucination(text, samples: audio.samples)
+        let isDoubtful = speech.map { $0 < SpeechPresence.clearSpeech } ?? (Self.rms(audio.samples) < Self.silenceRMS)
+        let filtered = Self.filterHallucination(text, isDoubtful: isDoubtful)
         Log.transcription.info("Transcribed \(audio.duration, format: .fixed(precision: 1)) s with \(modelName, privacy: .public) in \(ms) ms, fallback: \(usedFallback)")
         return TranscriptionResult(
             text: filtered,
@@ -164,10 +179,10 @@ struct TranscriptionRouter: TranscriptionRouting {
 
     // MARK: - Hallucination filter (pure)
 
-    /// Returns "" when the audio is near silence and the text matches the blocklist; otherwise the trimmed text.
-    static func filterHallucination(_ text: String, samples: [Float]) -> String {
+    /// Returns "" when it is doubtful that anyone spoke and the text matches the blocklist; otherwise the trimmed text.
+    static func filterHallucination(_ text: String, isDoubtful: Bool) -> String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, rms(samples) < silenceRMS else { return trimmed }
+        guard !trimmed.isEmpty, isDoubtful else { return trimmed }
         let lowered = trimmed.lowercased()
         let bare = lowered.trimmingCharacters(in: .punctuationCharacters.union(.whitespaces))
         let matches = hallucinations.contains { lowered.contains($0.lowercased()) } || silenceOnlyLines.contains(bare)

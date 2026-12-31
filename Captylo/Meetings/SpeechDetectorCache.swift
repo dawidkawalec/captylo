@@ -18,9 +18,23 @@ actor SpeechDetectorCache {
         _ = try await detector()
     }
 
+    /// The detector for a dictation, which never waits: nil until it is loaded, and a missing one
+    /// starts loading for the next take.
+    func readyDetector() -> (any SpeechDetecting)? {
+        if loaded == nil, loading == nil {
+            Task { try? await prewarm() }
+        }
+        return loaded
+    }
+
     func detector() async throws -> any SpeechDetecting {
         if let loaded { return loaded }
-        if let loading { return try await loading.value }
+        if let loading {
+            // Kept here too: this caller can resume before the one that started the load.
+            let detector = try await loading.value
+            loaded = detector
+            return detector
+        }
         let task = Task { [load] in try await load() }
         loading = task
         defer { loading = nil }

@@ -162,6 +162,8 @@ final class AppState {
     @ObservationIgnored private let aiCaptyloSnapshot: OSAllocatedUnfairLock<Bool>
     /// The cloud transcription route runs off the main actor too: `settings.sttCaptylo`.
     @ObservationIgnored private let sttCaptyloSnapshot: OSAllocatedUnfairLock<Bool>
+    /// The speech engine is an actor: `settings.languageChoice` for "Automatycznie".
+    @ObservationIgnored private let languageChoiceSnapshot: OSAllocatedUnfairLock<LanguageChoice>
     @ObservationIgnored private var wakeObserver: (any NSObjectProtocol)?
     /// ⌃⌥⌘M, registered while "Skrót ⌃⌥⌘M" is on (`applyMeetingShortcut`).
     @ObservationIgnored private var meetingShortcut: GlobalShortcut?
@@ -188,10 +190,15 @@ final class AppState {
         sounds = Sounds(settings: settings)
 
         // Transcription
-        let engine = WhisperEngine()
+        let choiceSnapshot = OSAllocatedUnfairLock(initialState: settings.languageChoice)
+        languageChoiceSnapshot = choiceSnapshot
+        let engine = WhisperEngine(languageChoice: { choiceSnapshot.withLock { $0 } })
         localEngine = engine
         modelStore = LocalModelStore(engine: engine, pinnedStatus: overrides.pinnedModelStatus)
-        livePreview = LivePreview(engine: engine)
+        // The voice detector (one for the app) also tells whether a dictation holds any speech.
+        let voiceDetector = SpeechDetectorCache { try await FluidSpeechDetector.load() }
+        let presence = SpeechPresence(detector: { await voiceDetector.readyDetector() })
+        livePreview = LivePreview(engine: engine, presence: presence)
         let keyStore = overrides.keyStore ?? KeyStore()
         self.keyStore = keyStore
 
@@ -232,7 +239,8 @@ final class AppState {
             local: engine,
             localInstalled: { WhisperEngine.isDownloaded },
             localReady: { engine.state == .ready },
-            elevenLabs: elevenLabs
+            elevenLabs: elevenLabs,
+            presence: presence
         )
 
         // AI cleanup
@@ -287,7 +295,7 @@ final class AppState {
         // macOS 15+; the diarizer loads on first use), the AI fixes of the transcript (Pro,
         // setting) and the AI notes (Pro), both as "Captylo AI" on the Pro relay (`meetingRoute`),
         // so the notes see "Mówca N" and the fixed text.
-        let meetingVAD = SpeechDetectorCache { try await FluidSpeechDetector.load() }
+        let meetingVAD = voiceDetector
         let detectorStatus = SpeechDetectorStatus(load: { try await meetingVAD.prewarm() }, pinned: overrides.pinnedSpeechDetectorStatus)
         speechDetectorStatus = detectorStatus
         // The voice detector comes with the speech model: fetched right after its download.
@@ -942,6 +950,7 @@ final class AppState {
             _ = settings.aiModel
             _ = settings.aiCaptylo
             _ = settings.sttCaptylo
+            _ = settings.spokenLanguages
             _ = settings.paragraphs
             _ = settings.menuBarOnly
             _ = settings.meetingsShortcut
@@ -969,6 +978,8 @@ final class AppState {
         aiCaptyloSnapshot.withLock { $0 = captylo }
         let cloudCaptylo = settings.sttCaptylo
         sttCaptyloSnapshot.withLock { $0 = cloudCaptylo }
+        let choice = settings.languageChoice
+        languageChoiceSnapshot.withLock { $0 = choice }
         if dictionary.paragraphs != settings.paragraphs {
             dictionary.setParagraphs(settings.paragraphs)
         }

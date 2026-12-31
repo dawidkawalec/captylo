@@ -2338,6 +2338,26 @@
         }
       }
     },
+    "Języki, którymi mówisz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Languages you speak"
+          }
+        }
+      }
+    },
+    "Automatyczne wykrywanie trzyma się tych języków.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic detection keeps to these languages."
+          }
+        }
+      }
+    },
     "Język transkrypcji": {
       "localizations": {
         "en": {

@@ -282,16 +282,16 @@ struct TranscriptionRouterTests {
     }
 
     @Test func hallucinationFilterIsCaseInsensitiveAndKeepsRealText() {
-        #expect(TranscriptionRouter.filterHallucination("napisy stworzone przez społeczność amara.org", samples: Self.silent) == "")
-        #expect(TranscriptionRouter.filterHallucination("Subtitles by the Amara.org community", samples: Self.silent) == "")
-        #expect(TranscriptionRouter.filterHallucination("  Idę do sklepu.  ", samples: Self.silent) == "Idę do sklepu.")
-        #expect(TranscriptionRouter.filterHallucination("Dziękuję za uwagę", samples: Self.loud) == "Dziękuję za uwagę")
+        #expect(TranscriptionRouter.filterHallucination("napisy stworzone przez społeczność amara.org", isDoubtful: true) == "")
+        #expect(TranscriptionRouter.filterHallucination("Subtitles by the Amara.org community", isDoubtful: true) == "")
+        #expect(TranscriptionRouter.filterHallucination("  Idę do sklepu.  ", isDoubtful: true) == "Idę do sklepu.")
+        #expect(TranscriptionRouter.filterHallucination("Dziękuję za uwagę", isDoubtful: false) == "Dziękuję za uwagę")
         // Whisper's short silence lines go only when they are the whole text of a silent take.
-        #expect(TranscriptionRouter.filterHallucination(" Dziękuję. ", samples: Self.silent) == "")
-        #expect(TranscriptionRouter.filterHallucination("Thank you.", samples: Self.silent) == "")
-        #expect(TranscriptionRouter.filterHallucination("Dziękuję, wyślę jutro.", samples: Self.silent) == "Dziękuję, wyślę jutro.")
-        #expect(TranscriptionRouter.filterHallucination("Dziękuję.", samples: Self.loud) == "Dziękuję.")
-        #expect(TranscriptionRouter.filterHallucination("", samples: []) == "")
+        #expect(TranscriptionRouter.filterHallucination(" Dziękuję. ", isDoubtful: true) == "")
+        #expect(TranscriptionRouter.filterHallucination("Thank you.", isDoubtful: true) == "")
+        #expect(TranscriptionRouter.filterHallucination("Dziękuję, wyślę jutro.", isDoubtful: true) == "Dziękuję, wyślę jutro.")
+        #expect(TranscriptionRouter.filterHallucination("Dziękuję.", isDoubtful: false) == "Dziękuję.")
+        #expect(TranscriptionRouter.filterHallucination("", isDoubtful: true) == "")
         #expect(TranscriptionRouter.rms(Self.silent) < TranscriptionRouter.silenceRMS)
         #expect(TranscriptionRouter.rms(Self.loud) > TranscriptionRouter.silenceRMS)
     }

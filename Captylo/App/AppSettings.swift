@@ -9,6 +9,7 @@ final class AppSettings {
     enum Key: String, CaseIterable, Sendable {
         case hotkey
         case language
+        case spokenLanguages = "languages.spoken"
         case sttEngine
         case sttCaptylo = "stt.captylo"
         case livePreview
@@ -96,6 +97,22 @@ final class AppSettings {
 
     /// `language` as the engines expect it (nil = auto detect).
     var transcriptionLanguage: String? { TranscriptionLanguages.engineCode(for: language) }
+
+    /// "Języki, którymi mówisz": what "Automatycznie" chooses from. Until the user picks them,
+    /// the languages of the Mac.
+    var spokenLanguages: [String] {
+        get { track(\.spokenLanguages); return storedSpokenLanguages ?? TranscriptionLanguages.defaultSpoken() }
+        set { withMutation(keyPath: \.spokenLanguages) { defaults.set(newValue, forKey: Key.spokenLanguages.rawValue) } }
+    }
+
+    /// `spokenLanguages` as the local engine expects it: only a list the user made is binding.
+    var languageChoice: LanguageChoice {
+        LanguageChoice(languages: spokenLanguages, strict: storedSpokenLanguages != nil)
+    }
+
+    private var storedSpokenLanguages: [String]? {
+        defaults.stringArray(forKey: Key.spokenLanguages.rawValue).flatMap { $0.isEmpty ? nil : $0 }
+    }
 
     var sttEngine: STTEngine {
         get { track(\.sttEngine); return STTEngine(rawValue: string(.sttEngine, default: "")) ?? .local }

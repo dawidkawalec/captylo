@@ -12,16 +12,21 @@ struct LivePreview: LivePreviewing {
 
     private let engine: any LocalTranscribing
     private let tick: Duration
+    private let presence: SpeechPresence?
 
-    /// - Parameter tick: interval between passes; tests shorten it.
-    init(engine: any LocalTranscribing, tick: Duration = LivePreview.defaultTick) {
+    /// - Parameters:
+    ///   - tick: interval between passes; tests shorten it.
+    ///   - presence: skips the passes over silence, which would show made-up text in the widget.
+    init(engine: any LocalTranscribing, tick: Duration = LivePreview.defaultTick, presence: SpeechPresence? = nil) {
         self.engine = engine
         self.tick = tick
+        self.presence = presence
     }
 
     func updates(buffer: SampleBuffer, language: String?) -> AsyncStream<String> {
         let engine = engine
         let tick = tick
+        let presence = presence
         return AsyncStream { continuation in
             let task = Task {
                 let clock = ContinuousClock()
@@ -36,8 +41,10 @@ struct LivePreview: LivePreviewing {
                     let count = buffer.count
                     if count - lastCount >= Self.minNewSamples {
                         lastCount = count
+                        let tail = buffer.tail(Self.tailSamples)
+                        let speech = await presence?.peakProbability(tail, stopAt: SpeechPresence.silence) ?? 1
                         do {
-                            let text = try await engine.preview(buffer.tail(Self.tailSamples), language: language)
+                            let text = speech < SpeechPresence.silence ? "" : try await engine.preview(tail, language: language)
                             if Task.isCancelled { break }
                             if !text.isEmpty {
                                 continuation.yield(text)

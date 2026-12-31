@@ -342,6 +342,8 @@ final class DebugRunner: DebugCommandRunner {
             try AudioDecoder.writeWAV16k(samples, to: wavURL)
             defer { try? FileManager.default.removeItem(at: wavURL) }
 
+            // A dictation never waits for the voice detector; this run does, so it decides here too.
+            await appState.speechDetectorStatus.prewarm()
             // Loaded first so `transcriptionMs` is the pass alone, like a dictation on a warm model.
             if engine == .local {
                 try await appState.localEngine.load()

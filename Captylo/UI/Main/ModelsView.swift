@@ -76,6 +76,10 @@ struct ModelsView: View {
 
             GlassRowSeparator()
             LanguagePicker(language: $settings.language)
+            if settings.language == TranscriptionLanguages.auto {
+                GlassRowSeparator()
+                SpokenLanguagesPicker(languages: $settings.spokenLanguages)
+            }
         }
         .animation(GlassMotion.spring, value: settings.sttEngine)
 
@@ -680,6 +684,54 @@ private struct LanguagePicker: View {
             }
             .accessibilityLabel(Text("Język transkrypcji"))
             .accessibilityValue(Text(verbatim: currentName))
+        }
+    }
+}
+
+/// "Języki, którymi mówisz" under "Automatycznie": the languages it chooses from. At least one
+/// stays on.
+@MainActor
+private struct SpokenLanguagesPicker: View {
+    @Binding var languages: [String]
+
+    /// The offered languages, plus any other language of the Mac that is on.
+    private var options: [RecorderLanguageOptions.Option] {
+        let offered = RecorderLanguageOptions.all.filter { $0.code != TranscriptionLanguages.auto }
+        let others = languages.filter { code in !offered.contains { $0.code == code } }
+        return offered + others.map { .init(code: $0, name: RecorderLanguageOptions.name(for: $0)) }
+    }
+
+    private var names: String {
+        let names = languages.map { RecorderLanguageOptions.name(for: $0) }
+        return names.count > 3 ? names.prefix(2).joined(separator: ", ") + " +\(names.count - 2)" : names.joined(separator: ", ")
+    }
+
+    var body: some View {
+        GlassRow(
+            "Języki, którymi mówisz",
+            subtitle: "Automatyczne wykrywanie trzyma się tych języków.",
+            systemImage: "person.wave.2"
+        ) {
+            GlassMenuValue(names) {
+                ForEach(options) { option in
+                    Toggle(isOn: isOn(option.code)) { Text(verbatim: option.name) }
+                        .disabled(languages == [option.code])
+                }
+            }
+            .accessibilityLabel(Text("Języki, którymi mówisz"))
+            .accessibilityValue(Text(verbatim: names))
+        }
+    }
+
+    private func isOn(_ code: String) -> Binding<Bool> {
+        Binding {
+            languages.contains(code)
+        } set: { on in
+            if on, !languages.contains(code) {
+                languages.append(code)
+            } else if !on, languages.count > 1 {
+                languages.removeAll { $0 == code }
+            }
         }
     }
 }
