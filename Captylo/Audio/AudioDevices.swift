@@ -15,6 +15,8 @@ final class AudioDevices {
         let modelUID: String
         let name: String
         let isBuiltIn: Bool
+        /// Bluetooth (classic or LE): opening its microphone drops the headset to the call profile.
+        var isBluetooth = false
     }
 
     private(set) var inputs: [Input] = []
@@ -72,6 +74,14 @@ final class AudioDevices {
         Self.pick(selection: selection, inputs: inputs, defaultUID: defaultUID, lidClosed: isLidClosed)
     }
 
+    /// True when the system default is a Bluetooth headset and the built-in microphone records
+    /// instead (the Settings hint explains why).
+    var isSkippingBluetoothDefault: Bool {
+        guard selection.isSystemDefault, let defaultUID,
+              let systemDefault = inputs.first(where: { $0.uid == defaultUID }), systemDefault.isBluetooth else { return false }
+        return resolveInput()?.uid != systemDefault.uid
+    }
+
     func resolve() -> AudioDeviceID? {
         resolveInput()?.id
     }
@@ -79,6 +89,10 @@ final class AudioDevices {
     /// Pure selection rule: exact UID, then the same model UID, then the system default,
     /// then built-ins before externals. With the lid closed built-ins are excluded and
     /// externals win.
+    ///
+    /// A Bluetooth system default gives way to the built-in microphone: opening a headset's
+    /// microphone switches it from music quality to the call profile (Spotify turns to mono
+    /// telephone sound for the whole take). Only a headset picked by name records through it.
     nonisolated static func pick(
         selection: AudioInputSelection,
         inputs: [Input],
@@ -91,6 +105,9 @@ final class AudioDevices {
             if let sameModel = usable.first(where: { $0.modelUID == modelUID }) { return sameModel }
         }
         if let defaultUID, let systemDefault = usable.first(where: { $0.uid == defaultUID }) {
+            if systemDefault.isBluetooth, let builtIn = usable.first(where: \.isBuiltIn) {
+                return builtIn
+            }
             return systemDefault
         }
         return usable.first(where: \.isBuiltIn) ?? usable.first
@@ -132,7 +149,11 @@ final class AudioDevices {
             guard let uid = string(kAudioDevicePropertyDeviceUID, of: id), !uid.isEmpty else { return nil }
             let name = string(kAudioDevicePropertyDeviceNameCFString, of: id) ?? uid
             let modelUID = string(kAudioDevicePropertyModelUID, of: id) ?? ""
-            return Input(id: id, uid: uid, modelUID: modelUID, name: name, isBuiltIn: transportType(of: id) == kAudioDeviceTransportTypeBuiltIn)
+            let transport = transportType(of: id)
+            return Input(
+                id: id, uid: uid, modelUID: modelUID, name: name,
+                isBuiltIn: transport == kAudioDeviceTransportTypeBuiltIn,
+                isBluetooth: transport == kAudioDeviceTransportTypeBluetooth || transport == kAudioDeviceTransportTypeBluetoothLE)
         }
     }
 

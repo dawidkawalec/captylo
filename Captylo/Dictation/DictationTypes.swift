@@ -52,6 +52,8 @@ enum DictationError: LocalizedError, Sendable, Equatable {
     /// The model files are there but the first load (the Neural Engine compile) is still running.
     case modelPreparing
     case tooShort
+    /// The take ran but the microphone delivered no sound at all.
+    case noAudio
     case emptyResult
     case capture(OSStatus)
     case stt(STTError)
@@ -73,6 +75,8 @@ enum DictationError: LocalizedError, Sendable, Equatable {
             return String(localized: "Model lokalny jeszcze się przygotowuje (jednorazowo, do kilku minut). Spróbuj ponownie za chwilę.")
         case .tooShort:
             return String(localized: "Nagranie było za krótkie.")
+        case .noAudio:
+            return String(localized: "Mikrofon nie przekazał dźwięku. Spróbuj jeszcze raz albo wybierz inny mikrofon w Ustawieniach.")
         case .emptyResult:
             return String(localized: "Nic nie usłyszałem.")
         case .capture(let status):
